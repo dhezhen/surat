@@ -374,6 +374,8 @@ class SinkronDriveTest extends TestCase
 
         $this->delete(route('pengaturan.drive.putuskan'));
         $this->assertFalse(PengaturanDrive::terhubung());
+        $this->assertNull(PengaturanDrive::token());
+        $this->assertNull(PengaturanDrive::akun());
     }
 
     public function test_hak_akses(): void

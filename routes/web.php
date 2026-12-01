@@ -10,6 +10,7 @@ use App\Http\Controllers\PengaturanEmailController;
 use App\Http\Controllers\PeranController;
 use App\Http\Controllers\PengaturanSuratController;
 use App\Http\Controllers\EksporController;
+use App\Http\Controllers\HalamanPublikController;
 use App\Http\Controllers\JenisSuratController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\NotifikasiController;
@@ -21,9 +22,10 @@ use App\Http\Controllers\SuratMasukController;
 use App\Http\Controllers\ValidasiController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/dashboard');
-
-// Rute publik (tanpa login) hanya logo serta validasi surat terbit beserta PDF-nya.
+// Rute publik (tanpa login) hanya beranda, halaman privasi dan ketentuan, logo, serta validasi surat terbit beserta PDF-nya.
+Route::get('/', [HalamanPublikController::class, 'beranda'])->name('beranda');
+Route::get('/privacy', [HalamanPublikController::class, 'privasi'])->name('privasi');
+Route::get('/tor', [HalamanPublikController::class, 'ketentuan'])->name('ketentuan');
 Route::get('/logo', [PengaturanAplikasiController::class, 'logo'])->name('logo');
 Route::get('/validasi/{uuid}', [ValidasiController::class, 'show'])
     ->where('uuid', '[0-9a-fA-F-]{36}')

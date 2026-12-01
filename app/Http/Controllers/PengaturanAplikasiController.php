@@ -37,6 +37,7 @@ class PengaturanAplikasiController extends Controller
         $data = $request->validate([
             'nama_aplikasi' => ['required', 'string', 'max:30'],
             'nama_unit' => ['required', 'string', 'max:60'],
+            'kontak_email' => ['nullable', 'email', 'max:255'],
             'kategori_surat_masuk' => ['required', 'string', 'max:2000', function (string $isian, mixed $nilai, Closure $gagal) {
                 $daftar = Identitas::baris($nilai);
                 if (! $daftar || count($daftar) > self::KATEGORI_MAKS) {
@@ -47,7 +48,7 @@ class PengaturanAplikasiController extends Controller
                     $gagal('Ada kategori yang ditulis dua kali.');
                 }
             }],
-        ], [], ['nama_aplikasi' => 'nama aplikasi', 'nama_unit' => 'nama unit', 'kategori_surat_masuk' => 'kategori surat masuk']);
+        ], [], ['nama_aplikasi' => 'nama aplikasi', 'nama_unit' => 'nama unit', 'kontak_email' => 'email kontak', 'kategori_surat_masuk' => 'kategori surat masuk']);
 
         Identitas::simpan($data);
         Log::info('Pengaturan aplikasi diubah', ['oleh' => $request->user()->id]);

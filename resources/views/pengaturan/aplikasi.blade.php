@@ -24,6 +24,12 @@
                 @error('nama_unit')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
             </div>
             <div>
+                <label for="kontak_email" class="block text-sm font-medium text-slate-700">Email kontak publik</label>
+                <input id="kontak_email" name="kontak_email" type="email" value="{{ old('kontak_email', $identitas['kontak_email']) }}" maxlength="255" aria-describedby="bantuan-kontak" class="{{ $kelas }}">
+                <p id="bantuan-kontak" class="mt-1 text-xs text-slate-600">Tampil untuk umum pada beranda, <a href="{{ route('privasi') }}" class="underline">Kebijakan Privasi</a>, dan <a href="{{ route('ketentuan') }}" class="underline">Ketentuan Layanan</a>.</p>
+                @error('kontak_email')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+            </div>
+            <div>
                 <label for="kategori_surat_masuk" class="block text-sm font-medium text-slate-700">Kategori surat masuk</label>
                 <textarea id="kategori_surat_masuk" name="kategori_surat_masuk" rows="6" required maxlength="2000" aria-describedby="bantuan-kategori" class="{{ $kelas }}">{{ old('kategori_surat_masuk', implode("\n", $identitas['kategori_surat_masuk'])) }}</textarea>
                 <p id="bantuan-kategori" class="mt-1 text-xs text-slate-600">Satu kategori per baris. Arsip lama tetap menyimpan kategori yang dipilih saat itu, termasuk bila kategorinya diganti atau dihapus. Tebakan otomatis dari OCR hanya mengenali Undangan, Rektorat, Fakultas, dan Instansi Luar.</p>

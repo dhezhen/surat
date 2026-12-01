@@ -28,6 +28,12 @@
             <div class="w-full {{ $lebar ?? 'sm:max-w-md' }} mt-6 px-6 py-5 nm-raised overflow-hidden rounded-2xl">
                 {{ $slot }}
             </div>
+
+            <nav aria-label="Informasi aplikasi" class="mt-6 flex flex-wrap justify-center gap-3 text-sm text-slate-600">
+                <a href="{{ route('beranda') }}" class="hover:underline">Beranda</a>
+                <a href="{{ route('privasi') }}" class="hover:underline">Kebijakan Privasi</a>
+                <a href="{{ route('ketentuan') }}" class="hover:underline">Ketentuan Layanan</a>
+            </nav>
         </div>
     </body>
 </html>

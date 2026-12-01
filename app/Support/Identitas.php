@@ -13,6 +13,7 @@ class Identitas
     public const KUNCI = [
         'nama_aplikasi', 'nama_unit', 'nama_universitas', 'nama_fakultas', 'nama_prodi', 'alamat', 'kota',
         'label_id_penandatangan', 'kode_fakultas', 'kode_prodi', 'format_nomor', 'nomor_pad', 'kategori_surat_masuk',
+        'kontak_email',
     ];
 
     /** Isian yang tercetak pada surat, sehingga ikut dibekukan saat surat terbit. */

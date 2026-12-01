@@ -73,10 +73,6 @@ class PengaturanDrive
 
     public static function hubungkan(string $token, ?string $akun): void
     {
-        // ID folder milik akun lama tidak bisa dipakai di akun lain.
-        if ($akun !== self::akun()) {
-            self::lupakanFolder();
-        }
         Pengaturan::simpanRahasia('drive.refresh_token', $token);
         Pengaturan::simpan('drive.akun', $akun);
         Pengaturan::simpan('drive.aktif', '1');
@@ -85,9 +81,11 @@ class PengaturanDrive
     public static function putuskan(): void
     {
         Pengaturan::simpan('drive.refresh_token', null);
+        Pengaturan::simpan('drive.akun', null);
         Pengaturan::simpan('drive.aktif', '0');
     }
 
+    /** ID folder milik akun lain tidak ditemukan Drive, sehingga foldernya otomatis dibuat ulang. */
     public static function idFolder(string $jalur): ?string
     {
         return Pengaturan::ambil('drive.folder.'.md5($jalur));
@@ -96,10 +94,5 @@ class PengaturanDrive
     public static function simpanIdFolder(string $jalur, string $id): void
     {
         Pengaturan::simpan('drive.folder.'.md5($jalur), $id);
-    }
-
-    public static function lupakanFolder(): void
-    {
-        Pengaturan::where('kunci', 'like', 'drive.folder.%')->delete();
     }
 }

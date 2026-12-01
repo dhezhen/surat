@@ -14,6 +14,8 @@ return [
         'Kampus I : Jalan Cut Nyak Dhien Kelurahan Cijoho Kuningan|Kampus II : Jalan Pramuka Nomor 67 Kuningan 45512 Telp/Fax. (0232) 871982'
     ))))),
     'kota' => env('PRODI_KOTA', 'Kuningan'),
+    // Ditampilkan pada beranda, kebijakan privasi, dan ketentuan layanan.
+    'kontak_email' => env('PRODI_KONTAK_EMAIL'),
 
     'kode_fakultas' => env('PRODI_KODE_FAKULTAS', 'FKOM-UNIKU'),
     'kode_prodi' => env('PRODI_KODE', 'TI-S1'),
