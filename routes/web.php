@@ -5,6 +5,7 @@ use App\Http\Controllers\ArsipSuratController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PengaturanAiController;
 use App\Http\Controllers\PengaturanAplikasiController;
+use App\Http\Controllers\PengaturanDriveController;
 use App\Http\Controllers\PengaturanEmailController;
 use App\Http\Controllers\PeranController;
 use App\Http\Controllers\PengaturanSuratController;
@@ -58,7 +59,17 @@ Route::middleware(['auth', 'aktif'])->group(function () {
     Route::delete('surat-keluar/{surat}', [SuratKeluarController::class, 'destroy'])
         ->middleware('role:staff_prodi,super_admin')->name('surat-keluar.destroy')->whereNumber('surat');
 
+    Route::post('drive/sinkron/{jenis}/{id}', [PengaturanDriveController::class, 'ulang'])
+        ->middleware(['role:staff_prodi,super_admin', 'throttle:20,1'])->name('drive.ulang')
+        ->whereIn('jenis', ['masuk', 'keluar'])->whereNumber('id');
+
     Route::middleware('role:super_admin')->group(function () {
+        Route::get('pengaturan/drive', [PengaturanDriveController::class, 'edit'])->name('pengaturan.drive');
+        Route::put('pengaturan/drive', [PengaturanDriveController::class, 'update'])->name('pengaturan.drive.update');
+        Route::post('pengaturan/drive/hubungkan', [PengaturanDriveController::class, 'hubungkan'])->name('pengaturan.drive.hubungkan');
+        Route::get('pengaturan/drive/callback', [PengaturanDriveController::class, 'callback'])->name('pengaturan.drive.callback');
+        Route::delete('pengaturan/drive/sambungan', [PengaturanDriveController::class, 'putuskan'])->name('pengaturan.drive.putuskan');
+        Route::post('pengaturan/drive/sinkron', [PengaturanDriveController::class, 'sinkronSemua'])->middleware('throttle:3,1')->name('pengaturan.drive.sinkron');
         Route::get('pengaturan/ai', [PengaturanAiController::class, 'edit'])->name('pengaturan.ai');
         Route::put('pengaturan/ai', [PengaturanAiController::class, 'update'])->name('pengaturan.ai.update');
         Route::post('pengaturan/ai/uji', [PengaturanAiController::class, 'uji'])->middleware('throttle:6,1')->name('pengaturan.ai.uji');

@@ -149,6 +149,8 @@
                     <p class="text-sm text-slate-600">Surat sedang menunggu persetujuan Ketua Prodi dan tidak dapat diubah.</p>
                 @endif
             </section>
+
+            <x-status-drive :surat="$surat" />
         </aside>
     </div>
 </x-app-layout>

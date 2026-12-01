@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SinkronKeDrive;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -9,7 +10,7 @@ use Illuminate\Support\Str;
 
 class SuratKeluar extends Model
 {
-    use SoftDeletes;
+    use SinkronKeDrive, SoftDeletes;
 
     public const DRAFT = 'draft';
     public const MENUNGGU = 'menunggu_approval';

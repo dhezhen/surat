@@ -40,6 +40,8 @@
                     </form>
                 @endif
             </section>
+
+            <x-status-drive :surat="$surat" />
         </aside>
     </div>
 </x-app-layout>

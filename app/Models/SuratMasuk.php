@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SinkronKeDrive;
 use App\Support\Identitas;
 use Illuminate\Database\Eloquent\Model;
 
 class SuratMasuk extends Model
 {
+    use SinkronKeDrive;
+
     protected $fillable = [
         'nomor_agenda', 'nomor_surat_asal', 'tanggal_surat', 'tanggal_diterima',
         'pengirim', 'perihal', 'kategori', 'keterangan', 'file_scan_path',

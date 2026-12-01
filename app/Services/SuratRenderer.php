@@ -42,15 +42,22 @@ class SuratRenderer
             return self::berkasManual($surat, $unduh);
         }
 
+        $pdf = self::dokumen($surat, $salinan);
+        $nama = ($salinan ? 'Salinan-' : 'Surat-').str_replace(['/', '\\'], '-', $surat->nomor_surat_resmi).'.pdf';
+
+        return $unduh ? $pdf->download($nama) : $pdf->stream($nama);
+    }
+
+    /** PDF surat yang disusun sistem (bukan arsip manual). */
+    public static function dokumen(SuratKeluar $surat, bool $salinan = false): \Barryvdh\DomPDF\PDF
+    {
         $surat->loadMissing(['jenisSurat', 'penyetuju']);
         $kertas = self::kertas($surat);
         if ($salinan && $kertas['ttd']) {
             $kertas['ttd'] = self::capSalinan($kertas['ttd']);
         }
-        $pdf = Pdf::loadView('pdf.surat', ['surat' => $surat, 'pdf' => true, 'salinan' => $salinan] + $kertas)->setPaper('a4');
-        $nama = ($salinan ? 'Salinan-' : 'Surat-').str_replace(['/', '\\'], '-', $surat->nomor_surat_resmi).'.pdf';
 
-        return $unduh ? $pdf->download($nama) : $pdf->stream($nama);
+        return Pdf::loadView('pdf.surat', ['surat' => $surat, 'pdf' => true, 'salinan' => $salinan] + $kertas)->setPaper('a4');
     }
 
     /** Berkas arsip manual adalah hasil pindai surat asli, jadi diberikan apa adanya tanpa cap salinan. */

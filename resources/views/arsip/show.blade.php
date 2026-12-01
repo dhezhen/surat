@@ -46,6 +46,8 @@
                     <a href="{{ route('arsip.edit', $surat) }}" class="block text-center rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Ubah arsip</a>
                 @endif
             </section>
+
+            <x-status-drive :surat="$surat" />
         </aside>
     </div>
 </x-app-layout>

@@ -104,6 +104,10 @@
                     <x-slot name="icon"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3"/></x-slot>
                     Pengaturan AI
                 </x-side-link>
+                <x-side-link :href="route('pengaturan.drive')" :active="request()->routeIs('pengaturan.drive*')">
+                    <x-slot name="icon"><path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.7-1.5A4.8 4.8 0 0 1 17 18zM12 16v-5M9.5 13.5 12 11l2.5 2.5"/></x-slot>
+                    Google Drive
+                </x-side-link>
             </div>
         @endif
 
