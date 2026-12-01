@@ -1,4 +1,4 @@
-<address class="not-italic">
+<address style="font-style: normal">
     <strong>{{ $pengelola }}</strong>
     @foreach ($identitas['alamat'] as $baris)
         <br>{{ $baris }}
