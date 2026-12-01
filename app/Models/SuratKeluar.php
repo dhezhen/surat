@@ -114,6 +114,18 @@ class SuratKeluar extends Model
         return $this->status === self::TERBIT;
     }
 
+    /** Pernah terbit lalu ditarik untuk revisi: sudah bernomor tetapi belum terbit kembali. */
+    public function ditarik(): bool
+    {
+        return ! $this->isTerbit() && $this->nomor_urut !== null;
+    }
+
+    /** Staff tidak boleh menghapus surat yang sudah memegang nomor resmi. */
+    public function bolehDihapusOleh(User $user): bool
+    {
+        return $user->isSuperAdmin() || ($user->isStaff() && $this->isEditable() && ! $this->ditarik());
+    }
+
     /** Arsip manual tidak punya isi yang dirender sistem; dokumennya adalah berkas PDF hasil pindai. */
     public function isManual(): bool
     {

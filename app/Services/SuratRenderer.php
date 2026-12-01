@@ -113,7 +113,7 @@ class SuratRenderer
     {
         $vars = [
             'nomor_surat' => $surat->nomor_surat_resmi
-                ? e($surat->nomor_surat_resmi)
+                ? e($surat->nomor_surat_resmi).($surat->ditarik() ? ' <em style="color:#92400e">(dalam revisi)</em>' : '')
                 : self::nomorPerkiraan(),
             'tanggal_surat' => e(self::tanggal($surat->tanggal_surat)),
             'tujuan_surat' => self::tujuan($surat->tujuan_surat),

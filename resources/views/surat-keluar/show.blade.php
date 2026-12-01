@@ -20,7 +20,7 @@
         <aside class="order-1 lg:order-2 space-y-4">
             @if ($surat->status === 'revisi' && $surat->catatan_revisi)
                 <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm">
-                    <div class="font-semibold text-red-800">Catatan revisi dari Ketua Prodi</div>
+                    <div class="font-semibold text-red-800">Catatan revisi{{ $surat->ditarik() ? '' : ' dari Ketua Prodi' }}</div>
                     <p class="mt-1 text-red-900 whitespace-pre-line">{{ $surat->catatan_revisi }}</p>
                 </div>
             @endif
@@ -31,6 +31,9 @@
                     <div x-data="{ ubahNomor: {{ $errors->has('nomor_surat_resmi') ? 'true' : 'false' }} }">
                         <dt class="text-slate-500">Nomor surat</dt>
                         <dd class="font-mono text-xs" x-show="! ubahNomor">{{ $surat->nomor_surat_resmi ?? \App\Services\PenomoranService::perkiraan().' (perkiraan)' }}</dd>
+                        @if ($surat->ditarik())
+                            <dd class="mt-1 text-xs text-slate-600">Nomor ini tetap dipakai saat surat terbit kembali.</dd>
+                        @endif
                         @if ($surat->isTerbit() && ($user->isStaff() || $user->isSuperAdmin()))
                             <button type="button" x-show="! ubahNomor" @click="ubahNomor = true" class="mt-1 text-xs text-indigo-800 underline">Ubah nomor</button>
                             <form x-show="ubahNomor" x-cloak method="post" action="{{ route('surat-keluar.nomor', $surat) }}" class="mt-1 space-y-2">
@@ -87,10 +90,26 @@
                     <a href="{{ route('surat-keluar.edit', $surat) }}" class="block text-center rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Ubah surat</a>
                 @endif
 
-                @if ($user->isSuperAdmin() || ($user->isStaff() && $surat->isEditable()))
+                @if ($user->isSuperAdmin() && $surat->isTerbit())
+                    <div x-data="{ tarik: {{ $errors->has('alasan_tarik') ? 'true' : 'false' }} }" class="space-y-2">
+                        @error('aksi')<p class="text-sm text-red-700">{{ $message }}</p>@enderror
+                        <button type="button" @click="tarik = ! tarik" :aria-expanded="tarik" class="w-full rounded-md border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Tarik untuk revisi</button>
+                        <form x-show="tarik" x-cloak method="post" action="{{ route('surat-keluar.tarik', $surat) }}" class="space-y-2"
+                              onsubmit="return confirm(@js("Tarik surat bernomor {$surat->nomor_surat_resmi}?\n\nSurat harus disetujui ulang oleh Ketua Prodi. QR Code pada cetakan atau PDF yang sudah beredar tidak berlaku lagi."))">
+                            @csrf
+                            <label for="alasan_tarik" class="text-sm font-medium">Alasan penarikan</label>
+                            <textarea id="alasan_tarik" name="alasan_tarik" rows="3" maxlength="255" required class="w-full rounded-md border-slate-300 text-sm" placeholder="Jelaskan bagian yang salah">{{ old('alasan_tarik') }}</textarea>
+                            @error('alasan_tarik')<p class="text-sm text-red-700">{{ $message }}</p>@enderror
+                            <p class="text-xs text-slate-600">Nomor surat tetap sama. QR Code pada cetakan lama tidak berlaku lagi.</p>
+                            <button class="w-full rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-600">Tarik surat</button>
+                        </form>
+                    </div>
+                @endif
+
+                @if ($surat->bolehDihapusOleh($user))
                     @php
-                        $konfirmasi = $surat->isTerbit()
-                            ? "Hapus surat TERBIT bernomor {$surat->nomor_surat_resmi}?\n\nNomornya tidak akan dipakai ulang dan tautan validasinya tidak lagi berlaku. Surat dapat dipulihkan dari menu Surat Terhapus."
+                        $konfirmasi = $surat->nomor_surat_resmi
+                            ? "Hapus surat bernomor {$surat->nomor_surat_resmi}?\n\nNomornya tidak akan dipakai ulang dan tautan validasinya tidak lagi berlaku. Surat dapat dipulihkan dari menu Surat Terhapus."
                             : ($surat->status === 'menunggu_approval' ? 'Hapus surat yang sedang menunggu persetujuan Ketua Prodi?' : 'Hapus surat ini?');
                     @endphp
                     <form method="post" action="{{ route('surat-keluar.destroy', $surat) }}" onsubmit="return confirm(@js($konfirmasi))">
@@ -101,7 +120,7 @@
 
                 @if ($user->isKaprodi() && $surat->status === 'menunggu_approval')
                     @error('aksi')<p class="text-sm text-red-700">{{ $message }}</p>@enderror
-                    <form method="post" action="{{ route('surat-keluar.setujui', $surat) }}" onsubmit="return confirm('Setujui dan terbitkan surat ini? Nomor surat akan dibuat dan dokumen dikunci.')" class="space-y-2">
+                    <form method="post" action="{{ route('surat-keluar.setujui', $surat) }}" onsubmit="return confirm(@js($surat->ditarik() ? "Setujui dan terbitkan kembali surat ini dengan nomor {$surat->nomor_surat_resmi}? Dokumen akan dikunci." : 'Setujui dan terbitkan surat ini? Nomor surat akan dibuat dan dokumen dikunci.'))" class="space-y-2">
                         @csrf
                         <x-pilihan-ttd :terpilih="old('metode_ttd', $surat->metodeTtd($user))" :kunci-digital="! $user->punyaTandaTangan()" />
                         @unless ($user->punyaTandaTangan())

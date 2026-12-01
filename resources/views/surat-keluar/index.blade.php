@@ -50,8 +50,8 @@
                         <td class="px-4 py-3"><x-status-badge :surat="$s" /></td>
                         @if (Auth::user()->isStaff() || Auth::user()->isSuperAdmin())
                             <td class="px-4 py-3 whitespace-nowrap">
-                                @if (Auth::user()->isSuperAdmin() || $s->isEditable())
-                                    @php $tanya = $s->isTerbit() ? 'Hapus surat TERBIT bernomor '.$s->nomor_surat_resmi.'? Nomornya tidak dipakai ulang dan QR Code menjadi tidak valid. Surat dapat dipulihkan dari menu Surat Terhapus.' : 'Hapus surat ini?'; @endphp
+                                @if ($s->bolehDihapusOleh(Auth::user()))
+                                    @php $tanya = $s->nomor_surat_resmi ? 'Hapus surat bernomor '.$s->nomor_surat_resmi.'?Nomornya tidak dipakai ulang dan QR Code menjadi tidak valid. Surat dapat dipulihkan dari menu Surat Terhapus.' : 'Hapus surat ini?'; @endphp
                                     <form method="post" action="{{ route('surat-keluar.destroy', $s) }}" onsubmit="return confirm(@js($tanya))">
                                         @csrf @method('delete')
                                         <button class="text-red-700 hover:underline">Hapus</button>

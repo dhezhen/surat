@@ -3,7 +3,10 @@
     $awal = [
         'jenis' => (int) old('jenis_surat_id', $surat->jenis_surat_id ?: ($jenisList->first()['id'] ?? 0)),
         'nomor' => $nomorPerkiraan,
-        'tanggal' => old('tanggal_surat', optional($surat->tanggal_surat)->format('Y-m-d') ?? now()->format('Y-m-d')),
+        'nomorTetap' => $surat->ditarik(),
+        'tanggal' => $surat->ditarik()
+            ? $surat->tanggal_surat->format('Y-m-d')
+            : old('tanggal_surat', optional($surat->tanggal_surat)->format('Y-m-d') ?? now()->format('Y-m-d')),
         'tujuan' => old('tujuan_surat', $surat->tujuan_surat ?? ''),
         'perihal' => old('perihal', $surat->perihal ?? ''),
         'metodeTtd' => old('metode_ttd', $surat->metodeTtd($penandatangan)),
@@ -32,16 +35,16 @@
         <div class="min-w-0 space-y-5">
             @if ($surat->status === 'revisi' && $surat->catatan_revisi)
                 <div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm">
-                    <div class="font-semibold text-red-800">Catatan revisi dari Ketua Prodi</div>
+                    <div class="font-semibold text-red-800">Catatan revisi{{ $surat->ditarik() ? '' : ' dari Ketua Prodi' }}</div>
                     <p class="mt-1 whitespace-pre-line text-red-900">{{ $surat->catatan_revisi }}</p>
                 </div>
             @endif
 
             <section class="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
                 <div class="rounded-md bg-slate-50 border border-slate-200 px-4 py-3">
-                    <div class="text-xs text-slate-600">Nomor surat (perkiraan)</div>
+                    <div class="text-xs text-slate-600">{{ $surat->ditarik() ? 'Nomor surat' : 'Nomor surat (perkiraan)' }}</div>
                     <div class="font-mono text-base font-semibold text-indigo-900" x-text="nomor">{{ $nomorPerkiraan }}</div>
-                    <p class="mt-1 text-xs text-slate-600">Nomor resmi ditetapkan saat Ketua Prodi menyetujui. Angkanya bisa bergeser bila surat lain terbit lebih dulu.</p>
+                    <p class="mt-1 text-xs text-slate-600">{{ $surat->ditarik() ? 'Surat ini ditarik untuk revisi. Nomor dan tanggalnya tetap sama saat terbit kembali.' : 'Nomor resmi ditetapkan saat Ketua Prodi menyetujui. Angkanya bisa bergeser bila surat lain terbit lebih dulu.' }}</p>
                 </div>
                 <div>
                     <x-input-label for="jenis_surat_id" value="Jenis surat" />
@@ -54,8 +57,8 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <x-input-label for="tanggal_surat" value="Tanggal surat" />
-                        <input id="tanggal_surat" name="tanggal_surat" type="date" x-model="tanggal" required class="mt-1 block w-full rounded-md border-slate-300 text-sm">
-                        <p class="mt-1 text-xs text-slate-500">Diperbarui otomatis ke tanggal persetujuan saat surat terbit.</p>
+                        <input id="tanggal_surat" name="tanggal_surat" type="date" x-model="tanggal" required @readonly($surat->ditarik()) class="mt-1 block w-full rounded-md border-slate-300 text-sm {{ $surat->ditarik() ? 'bg-slate-50' : '' }}">
+                        <p class="mt-1 text-xs text-slate-500">{{ $surat->ditarik() ? 'Mengikuti tanggal terbit semula dan tidak dapat diubah.' : 'Diperbarui otomatis ke tanggal persetujuan saat surat terbit.' }}</p>
                     </div>
                     <div>
                         <x-input-label for="tujuan_surat" value="Tujuan surat (instansi/orang)" />
@@ -233,7 +236,9 @@
                 get bagian() {
                     if (!this.jenis) return {isi: '', lampiran: ''};
                     const v = {
-                        nomor_surat: '<span title="Nomor final ditetapkan saat disetujui Ketua Prodi">' + esc(this.nomor) + ' <em style="color:#92400e">(perkiraan)</em></span>',
+                        nomor_surat: awal.nomorTetap
+                            ? esc(this.nomor) + ' <em style="color:#92400e">(dalam revisi)</em>'
+                            : '<span title="Nomor final ditetapkan saat disetujui Ketua Prodi">' + esc(this.nomor) + ' <em style="color:#92400e">(perkiraan)</em></span>',
                         tanggal_surat: esc(tgl(this.tanggal)),
                         tujuan_surat: (() => {
                             const b = String(this.tujuan).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);

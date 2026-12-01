@@ -35,6 +35,16 @@ class NotifikasiSurat
         self::kirim(self::pembuat($surat), new PerubahanStatusSurat($surat, PerubahanStatusSurat::REVISI, $oleh));
     }
 
+    /** Pembuat perlu memperbaiki surat; penyetuju perlu tahu surat yang ditandatanganinya tidak berlaku. */
+    public static function ditarik(SuratKeluar $surat, User $oleh, ?User $penyetujuLama): void
+    {
+        $penerima = self::pembuat($surat);
+        if ($penyetujuLama?->is_active && ! $penerima->contains(fn (User $u) => $u->is($penyetujuLama))) {
+            $penerima->push($penyetujuLama);
+        }
+        self::kirim($penerima, new PerubahanStatusSurat($surat, PerubahanStatusSurat::DITARIK, $oleh));
+    }
+
     private static function pembuat(SuratKeluar $surat): Collection
     {
         $pembuat = $surat->pembuat()->first();

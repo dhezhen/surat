@@ -84,6 +84,10 @@ class SuratKeluarController extends Controller
         abort_unless($surat->isEditable(), 403, 'Surat yang sudah diajukan atau terbit tidak dapat diubah.');
 
         [$data, $dinamis] = $this->validasi($request);
+        // Surat yang ditarik terbit kembali dengan nomor semula, jadi tanggalnya mengikuti nomor itu.
+        if ($surat->ditarik()) {
+            unset($data['tanggal_surat']);
+        }
 
         $surat->fill($data);
         $surat->data_dinamis = $dinamis;
@@ -101,16 +105,14 @@ class SuratKeluarController extends Controller
     }
 
     /**
-     * Staff hanya boleh menghapus draf dan surat yang diminta revisi. Surat yang sedang diperiksa atau
-     * sudah terbit hanya boleh dihapus Super Admin. Penghapusan bersifat lunak sehingga bisa dipulihkan.
+     * Staff hanya boleh menghapus draf dan surat yang diminta revisi dan belum pernah terbit. Selain itu
+     * hanya boleh dihapus Super Admin. Penghapusan bersifat lunak sehingga bisa dipulihkan.
      */
     public function destroy(Request $request, SuratKeluar $surat)
     {
-        $user = $request->user();
-        $boleh = $user->isSuperAdmin() || ($user->isStaff() && $surat->isEditable());
-        abort_unless($boleh, 403, 'Surat yang sudah diajukan atau terbit hanya dapat dihapus oleh Super Admin.');
+        abort_unless($surat->bolehDihapusOleh($request->user()), 403, 'Surat yang sudah diajukan atau pernah terbit hanya dapat dihapus oleh Super Admin.');
 
-        $pesan = $surat->isTerbit()
+        $pesan = $surat->nomor_surat_resmi
             ? "Surat bernomor {$surat->nomor_surat_resmi} dihapus. Nomornya tidak dipakai ulang dan tautan validasinya tidak lagi berlaku. Surat dapat dipulihkan dari menu Surat Terhapus."
             : 'Surat dihapus.';
         $surat->delete();
@@ -142,6 +144,33 @@ class SuratKeluarController extends Controller
         }
 
         return back()->with('status', 'Nomor surat diubah menjadi '.$baru.'. Unduh ulang PDF agar cetakan memakai nomor baru.');
+    }
+
+    /** Membuka kembali surat terbit agar isinya bisa diperbaiki, lalu disetujui ulang Ketua Prodi. */
+    public function tarik(Request $request, SuratKeluar $surat, PenomoranService $penomoran): RedirectResponse
+    {
+        abort_unless($surat->isTerbit() && ! $surat->isManual(), 403, 'Hanya surat terbit dari sistem yang dapat ditarik untuk revisi.');
+
+        $alasan = $request->validate(['alasan_tarik' => ['required', 'string', 'max:255']], [
+            'alasan_tarik.required' => 'Alasan penarikan wajib diisi.',
+        ], ['alasan_tarik' => 'alasan penarikan'])['alasan_tarik'];
+
+        $penyetujuLama = $surat->penyetuju;
+        $kodeLama = $surat->uuid_validasi;
+        try {
+            $surat = $penomoran->tarik($surat, $request->user(), $alasan);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['aksi' => $e->getMessage()]);
+        }
+
+        Log::info('Surat terbit ditarik untuk revisi', [
+            'surat_id' => $surat->id, 'nomor' => $surat->nomor_surat_resmi, 'alasan' => $alasan,
+            'penyetuju_lama' => $penyetujuLama?->id, 'kode_validasi_lama' => $kodeLama, 'oleh' => $request->user()->id,
+        ]);
+        NotifikasiSurat::ditarik($surat, $request->user(), $penyetujuLama);
+
+        return redirect()->route('surat-keluar.show', $surat)->with('status',
+            "Surat {$surat->nomor_surat_resmi} ditarik untuk revisi. Nomornya tetap dipakai surat ini, dan QR Code pada cetakan lama tidak berlaku lagi.");
     }
 
     public function aturPdfPublik(Request $request, SuratKeluar $surat): RedirectResponse

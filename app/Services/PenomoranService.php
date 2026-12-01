@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Identitas;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PenomoranService
 {
@@ -21,7 +22,26 @@ class PenomoranService
     {
         $sekarang = now();
 
-        return self::susun(max(self::urutTerpakai($sekarang->year) + 1, self::nomorAwal($sekarang->year)), $sekarang);
+        return self::nomorBebas(max(self::urutTerpakai($sekarang->year) + 1, self::nomorAwal($sekarang->year)), $sekarang)[1];
+    }
+
+    /**
+     * Mulai dari $urut, mencari nomor yang teksnya belum dipakai surat lain. Nomor bisa sudah terpakai
+     * karena diketik manual lewat koreksi nomor atau arsip, termasuk pada surat yang kemudian dihapus.
+     *
+     * @return array{0: int, 1: string} nomor urut dan teks nomor surat
+     */
+    private static function nomorBebas(int $urut, \Illuminate\Support\Carbon $waktu): array
+    {
+        // Dibatasi agar format tanpa {urut} tidak membuat perulangan tanpa akhir.
+        for ($batas = $urut + 1000; $urut < $batas; $urut++) {
+            $nomor = self::susun($urut, $waktu);
+            if (! SuratKeluar::withTrashed()->where('nomor_surat_resmi', $nomor)->exists()) {
+                return [$urut, $nomor];
+            }
+        }
+
+        throw new \DomainException('Tidak ada nomor surat yang tersedia. Periksa format nomor di Pengaturan Surat.');
     }
 
     /** Nomor urut tertinggi pada tahun itu. Surat terhapus tetap dihitung agar nomornya tidak dipakai ulang. */
@@ -58,6 +78,7 @@ class PenomoranService
 
     /**
      * Menerbitkan surat: memberi nomor urut berikutnya pada tahun berjalan dan mengunci dokumen.
+     * Surat yang pernah ditarik untuk revisi terbit kembali dengan nomor dan tanggal semula.
      * Persetujuan diantrekan dengan kunci cache karena lockForUpdate saja berakhir deadlock di MySQL
      * saat beberapa surat disetujui bersamaan.
      */
@@ -75,19 +96,24 @@ class PenomoranService
                 throw new \DomainException('TTD digital memerlukan gambar tanda tangan. Unggah di menu Profil, atau pilih metode tanda tangan lain.');
             }
 
-            $sekarang = now();
-            $tahun = (int) $sekarang->year;
+            if (! $surat->ditarik()) {
+                $sekarang = now();
+                $tahun = (int) $sekarang->year;
 
-            $terakhir = SuratKeluar::withTrashed()->where('tahun_terbit', $tahun)
-                ->lockForUpdate()
-                ->max('nomor_urut');
-            $urut = max(((int) $terakhir) + 1, self::nomorAwal($tahun));
+                $terakhir = SuratKeluar::withTrashed()->where('tahun_terbit', $tahun)
+                    ->lockForUpdate()
+                    ->max('nomor_urut');
+                [$urut, $nomor] = self::nomorBebas(max(((int) $terakhir) + 1, self::nomorAwal($tahun)), $sekarang);
+
+                $surat->forceFill([
+                    'nomor_urut' => $urut,
+                    'nomor_surat_resmi' => $nomor,
+                    'tahun_terbit' => $tahun,
+                    'tanggal_surat' => $sekarang->toDateString(),
+                ]);
+            }
 
             $surat->forceFill([
-                'nomor_urut' => $urut,
-                'nomor_surat_resmi' => self::susun($urut, $sekarang),
-                'tahun_terbit' => $tahun,
-                'tanggal_surat' => $sekarang->toDateString(),
                 'penyetuju_id' => $penyetuju->id,
                 'status' => SuratKeluar::TERBIT,
                 'metode_ttd' => $metode,
@@ -97,5 +123,31 @@ class PenomoranService
 
             return $surat;
         }));
+    }
+
+    /**
+     * Menarik surat terbit kembali ke status revisi. Nomornya tetap melekat, sedangkan kode validasi
+     * diganti agar QR pada cetakan lama tidak mengesahkan isi hasil revisi. Arsip isi yang lama tetap
+     * tersimpan di bawah kode sebelumnya.
+     */
+    public function tarik(SuratKeluar $surat, User $oleh, string $alasan): SuratKeluar
+    {
+        return DB::transaction(function () use ($surat, $oleh, $alasan) {
+            $surat = SuratKeluar::lockForUpdate()->findOrFail($surat->id);
+
+            if (! $surat->isTerbit() || $surat->isManual()) {
+                throw new \DomainException('Hanya surat terbit dari sistem yang dapat ditarik untuk revisi.');
+            }
+
+            $surat->forceFill([
+                'status' => SuratKeluar::REVISI,
+                'catatan_revisi' => "Surat terbit ditarik oleh {$oleh->name}: {$alasan}",
+                'uuid_validasi' => (string) Str::uuid(),
+                'penyetuju_id' => null,
+                'disetujui_at' => null,
+            ])->save();
+
+            return $surat;
+        });
     }
 }

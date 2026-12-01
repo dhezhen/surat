@@ -87,7 +87,8 @@ Route::middleware(['auth', 'aktif'])->group(function () {
         Route::put('arsip/{arsip}', [ArsipSuratController::class, 'update'])->name('arsip.update')->whereNumber('arsip');
         Route::delete('arsip/{arsip}', [ArsipSuratController::class, 'destroy'])->name('arsip.destroy')->whereNumber('arsip');
         Route::post('arsip/{arsip}/pulihkan', [ArsipSuratController::class, 'pulihkan'])->name('arsip.pulihkan')->withTrashed()->whereNumber('arsip');
-        Route::get('surat-keluar-terhapus', [SuratKeluarController::class, 'terhapus'])->name('surat-keluar.terhapus');
+        Route::post('surat-keluar/{surat}/tarik', [SuratKeluarController::class, 'tarik'])->name('surat-keluar.tarik')->whereNumber('surat');
+        Route::get('surat-keluar-terhapus',[SuratKeluarController::class, 'terhapus'])->name('surat-keluar.terhapus');
         Route::post('surat-keluar/{surat}/pulihkan', [SuratKeluarController::class, 'pulihkan'])->name('surat-keluar.pulihkan')->withTrashed()->whereNumber('surat');
         Route::resource('pengguna', PenggunaController::class)->except('show')->parameters(['pengguna' => 'pengguna']);
         Route::post('pengguna/{pengguna}/status', [PenggunaController::class, 'status'])->name('pengguna.status')->whereNumber('pengguna');

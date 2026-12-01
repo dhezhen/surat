@@ -33,7 +33,7 @@
         @unless ($manual)
             <div class="flex gap-3 rounded-md bg-indigo-50 p-4 text-sm text-indigo-900">
                 <svg aria-hidden="true" class="mt-0.5 h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                <p>Surat ini terbit lewat sistem, jadi isinya dibekukan dan tidak bisa diubah. Yang masih bisa diubah adalah koreksi nomor, tampilan PDF publik, dan keterangan arsip.</p>
+                <p>Surat ini terbit lewat sistem, jadi isinya dibekukan dan tidak bisa diubah. Yang masih bisa diubah adalah koreksi nomor, tampilan PDF publik, dan keterangan arsip. Untuk memperbaiki isinya, buka <a href="{{ route('surat-keluar.show', $surat) }}" class="underline">halaman surat</a> lalu pilih Tarik untuk revisi.</p>
             </div>
             <dl class="grid gap-x-6 gap-y-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
                 <div><dt class="text-slate-600">Perihal</dt><dd>{{ $surat->perihal }}</dd></div>

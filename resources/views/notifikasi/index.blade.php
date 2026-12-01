@@ -19,12 +19,13 @@
                 $baru = $n->read_at === null;
                 $warna = match ($n->data['peristiwa'] ?? null) {
                     'disetujui' => 'bg-emerald-50 text-emerald-800 ring-emerald-300',
-                    'revisi' => 'bg-red-50 text-red-700 ring-red-300',
+                    'revisi', 'ditarik' => 'bg-red-50 text-red-700 ring-red-300',
                     default => 'bg-amber-50 text-amber-800 ring-amber-300',
                 };
                 $label = match ($n->data['peristiwa'] ?? null) {
                     'disetujui' => 'Terbit',
                     'revisi' => 'Perlu revisi',
+                    'ditarik' => 'Ditarik',
                     default => 'Menunggu persetujuan',
                 };
             @endphp

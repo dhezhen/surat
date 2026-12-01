@@ -13,6 +13,7 @@ class PerubahanStatusSurat extends Notification
     public const DIAJUKAN = 'diajukan';
     public const DISETUJUI = 'disetujui';
     public const REVISI = 'revisi';
+    public const DITARIK = 'ditarik';
 
     public function __construct(
         public SuratKeluar $surat,
@@ -32,6 +33,7 @@ class PerubahanStatusSurat extends Notification
             self::DIAJUKAN => 'Surat menunggu persetujuan',
             self::DISETUJUI => 'Surat disetujui dan terbit',
             self::REVISI => 'Surat perlu direvisi',
+            self::DITARIK => 'Surat terbit ditarik untuk revisi',
         };
     }
 
@@ -43,6 +45,7 @@ class PerubahanStatusSurat extends Notification
             self::DIAJUKAN => "{$this->oleh->name} mengajukan surat {$perihal}.",
             self::DISETUJUI => "Surat {$perihal} disetujui {$this->oleh->name} dengan nomor {$this->surat->nomor_surat_resmi}.",
             self::REVISI => "{$this->oleh->name} meminta revisi surat {$perihal}.",
+            self::DITARIK => "{$this->oleh->name} menarik surat {$perihal} bernomor {$this->surat->nomor_surat_resmi} untuk direvisi.",
         };
     }
 
@@ -53,8 +56,13 @@ class PerubahanStatusSurat extends Notification
             'peristiwa' => $this->peristiwa,
             'judul' => $this->judul(),
             'pesan' => $this->pesan(),
-            'catatan' => $this->peristiwa === self::REVISI ? $this->surat->catatan_revisi : null,
+            'catatan' => $this->catatan(),
         ];
+    }
+
+    private function catatan(): ?string
+    {
+        return in_array($this->peristiwa, [self::REVISI, self::DITARIK], true) ? $this->surat->catatan_revisi : null;
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -64,8 +72,8 @@ class PerubahanStatusSurat extends Notification
             ->greeting('Yth. '.$notifiable->name.',')
             ->line($this->pesan());
 
-        if ($this->peristiwa === self::REVISI && $this->surat->catatan_revisi) {
-            $pesan->line('Catatan revisi: '.$this->surat->catatan_revisi);
+        if ($this->catatan()) {
+            $pesan->line('Catatan revisi: '.$this->catatan());
         }
 
         return $pesan
