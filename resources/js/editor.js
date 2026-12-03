@@ -232,9 +232,35 @@ document.addEventListener('alpine:init', () => {
             return nama;
         },
 
-        // Nama teknis dibuat saat label selesai diketik; yang sudah dipakai template tidak diubah lagi.
+        // Nama teknis dibuat saat label selesai diketik; yang sudah dipakai template tidak diubah lagi,
+        // agar penanda yang telanjur disisipkan tidak tertinggal dengan nama lama.
         beresLabel(f) {
-            if (f.baru && f.label.trim()) f.name = this.namaUnik(this.slug(f.label), f);
+            if (f.baru && f.label.trim() && !(f.name && this.penandaTemplate.has(f.name))) {
+                f.name = this.namaUnik(this.slug(f.label), f);
+            }
+        },
+
+        get penandaTemplate() {
+            return new Set([...String(this.templateHtml).matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g)].map((m) => m[1]));
+        },
+
+        // Isian yang tidak pernah tercetak karena penandanya tidak ada di template.
+        get belumDipakai() {
+            const ada = this.penandaTemplate;
+            return this.fields
+                .filter((f) => f.name && f.label.trim())
+                .filter((f) => !ada.has(f.name) && !(f.type === 'date' && ada.has(f.name + '_lengkap')))
+                .map((f) => f.name);
+        },
+
+        // Penanda yang selalu tercetak kosong, mis. sisa nama isian yang sudah diganti.
+        get penandaAsing() {
+            const kenal = new Set([...this.bawaan, ...this.khusus]);
+            this.fields.filter((f) => f.name).forEach((f) => {
+                kenal.add(f.name);
+                if (f.type === 'date') kenal.add(f.name + '_lengkap');
+            });
+            return [...this.penandaTemplate].filter((n) => !kenal.has(n));
         },
 
         sisipField(nama) {

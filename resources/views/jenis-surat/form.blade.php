@@ -114,6 +114,18 @@
             <x-editor-visual id="editor-template" x-model="templateHtml" :template="true" tinggi="22rem" x-show="mode === 'visual'" />
             <textarea x-show="mode === 'html'" x-cloak x-model="templateHtml" rows="18" spellcheck="false" aria-label="Template HTML" class="mt-3 block w-full rounded-md border-slate-300 font-mono text-xs"></textarea>
             <p x-show="mode === 'html'" x-cloak class="mt-1 text-xs text-slate-600">Mode HTML untuk penyesuaian lanjutan. Tag dan gaya yang tidak aman dibersihkan otomatis saat disimpan.</p>
+
+            <div role="status" aria-live="polite">
+                <div x-show="belumDipakai.length || penandaAsing.length" x-cloak class="mt-3 space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                    <p class="font-medium">Periksa penanda template</p>
+                    <p x-show="belumDipakai.length">Isian ini tidak tercetak karena penandanya belum ada di template:
+                        <template x-for="n in belumDipakai" :key="n"><code class="mx-0.5 font-mono text-xs" x-text="'@{{' + n + '}}'"></code></template>.
+                        Klik tombolnya di atas untuk menyisipkan.</p>
+                    <p x-show="penandaAsing.length">Penanda ini tidak punya isian dan akan tercetak kosong:
+                        <template x-for="n in penandaAsing" :key="n"><code class="mx-0.5 font-mono text-xs" x-text="'@{{' + n + '}}'"></code></template>.
+                        Ganti dengan penanda isian yang benar, atau tambahkan isian dengan nama itu.</p>
+                </div>
+            </div>
         </section>
 
         <div class="flex gap-3">
