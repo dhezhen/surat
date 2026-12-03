@@ -106,8 +106,9 @@ document.addEventListener('alpine:init', () => {
         },
 
         // Teks sesudah penanda ini dicetak sebagai halaman lampiran (tanpa kop) setelah tanda tangan.
-        sisipHalamanBaru() {
-            this.sisipTeks('{{halaman_baru}}');
+        // Varian landscape mencetak lampiran pada A4 mendatar, untuk tabel yang lebar.
+        sisipHalamanBaru(landscape = false) {
+            this.sisipTeks(landscape ? '{{halaman_baru_landscape}}' : '{{halaman_baru}}');
         },
 
         sisipTabel() {
@@ -202,7 +203,7 @@ document.addEventListener('alpine:init', () => {
         mode: 'visual',
         bawaan: ['nomor_surat', 'tanggal_surat', 'tujuan_surat', 'perihal'],
         // Penanda khusus bagi isi surat dan halaman lampiran; bukan isian formulir.
-        khusus: ['halaman_baru'],
+        khusus: ['halaman_baru', 'halaman_baru_landscape'],
 
         tambah() {
             this.fields.push({ name: '', label: '', type: 'text', required: false, default: '', options: '', kolom: 'Nama, Keterangan', baru: true });

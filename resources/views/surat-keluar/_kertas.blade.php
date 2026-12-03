@@ -19,6 +19,7 @@
 @endphp
 
 <div class="kertas-isi">
+    @if (empty($hanyaLampiran))
     @if ($kopGambar = $kop ?? \App\Services\KopSuratService::dataUri())
         <img src="{{ $kopGambar }}" alt="Kop surat" style="width:100%; margin-bottom:14px">
     @else
@@ -55,19 +56,20 @@
             </td>
         </tr>
     </table>
+    @endif
 
     {{-- Halaman lampiran: di PDF mulai di halaman baru tanpa kop; di layar dipisah garis putus-putus. --}}
     @if (! empty($live))
         <div x-show="lampiran" x-cloak style="margin-top:28px; border-top:2px dashed #94a3b8; padding-top:10px">
-            <div style="font-family:Arial,sans-serif; font-size:9pt; color:#64748b; margin-bottom:8px">Halaman lampiran</div>
+            <div style="font-family:Arial,sans-serif; font-size:9pt; color:#64748b; margin-bottom:8px">Halaman lampiran<span x-show="lampiranLandscape"> (dicetak landscape)</span></div>
             <div x-html="lampiran"></div>
         </div>
     @elseif (! empty($lampiran))
         @if (! empty($pdf))
-            <div style="page-break-before:always">{!! $lampiran !!}</div>
+            <div @if (empty($hanyaLampiran)) style="page-break-before:always" @endif>{!! $lampiran !!}</div>
         @else
             <div style="margin-top:28px; border-top:2px dashed #94a3b8; padding-top:10px">
-                <div style="font-family:Arial,sans-serif; font-size:9pt; color:#64748b; margin-bottom:8px">Halaman lampiran</div>
+                <div style="font-family:Arial,sans-serif; font-size:9pt; color:#64748b; margin-bottom:8px">Halaman lampiran{{ ! empty($lampiran_landscape) ? ' (dicetak landscape)' : '' }}</div>
                 {!! $lampiran !!}
             </div>
         @endif

@@ -7,12 +7,13 @@
 
 <x-app-layout>
     <x-slot name="title">Arsip Surat</x-slot>
+    <x-slot name="lebar">max-w-[100rem]</x-slot>
     <x-slot name="header">
         <div>
             <h1 class="text-xl font-semibold text-slate-900">Arsip Surat</h1>
             <p class="mt-1 text-sm text-slate-600">Semua surat keluar yang sudah terbit, dari sistem maupun buku agenda manual.</p>
         </div>
-        <a href="{{ route('arsip.create') }}" class="inline-flex items-center gap-2 rounded-md bg-indigo-800 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+        <a href="{{ route('arsip.create') }}" class="inline-flex min-h-11 lg:min-h-0 items-center gap-2 rounded-md bg-indigo-800 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
             <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             Tambah arsip
         </a>
@@ -29,39 +30,39 @@
             </a>
         </nav>
 
-        <form method="get" role="search" class="mb-4 flex flex-wrap items-end gap-3">
+        <form method="get" role="search" class="saring mb-4 flex flex-wrap items-end gap-3">
             @if ($terhapus)<input type="hidden" name="tab" value="terhapus">@endif
             <div class="grow basis-64">
                 <label for="cari-arsip" class="block text-sm font-medium text-slate-700">Cari</label>
                 <input id="cari-arsip" type="search" name="q" value="{{ request('q') }}" placeholder="Nomor, perihal, atau tujuan" class="mt-1 block w-full rounded-md border-slate-300 text-sm">
             </div>
-            <div>
+            <div class="min-w-0 grow basis-32 sm:grow-0 sm:basis-auto">
                 <label for="filter-tahun" class="block text-sm font-medium text-slate-700">Tahun</label>
-                <select id="filter-tahun" name="tahun" class="mt-1 block rounded-md border-slate-300 text-sm">
+                <select id="filter-tahun" name="tahun" class="mt-1 block w-full rounded-md border-slate-300 text-sm">
                     <option value="">Semua tahun</option>
                     @foreach ($daftarTahun as $t)
                         <option value="{{ $t }}" @selected((int) request('tahun') === (int) $t)>{{ $t }}</option>
                     @endforeach
                 </select>
             </div>
-            <div>
+            <div class="min-w-0 grow basis-32 sm:grow-0 sm:basis-auto">
                 <label for="filter-jenis" class="block text-sm font-medium text-slate-700">Jenis surat</label>
-                <select id="filter-jenis" name="jenis" class="mt-1 block max-w-56 rounded-md border-slate-300 text-sm">
+                <select id="filter-jenis" name="jenis" class="mt-1 block w-full sm:max-w-56 rounded-md border-slate-300 text-sm">
                     <option value="">Semua jenis</option>
                     @foreach ($daftarJenis as $j)
                         <option value="{{ $j->id }}" @selected((int) request('jenis') === $j->id)>{{ $j->nama_surat }}</option>
                     @endforeach
                 </select>
             </div>
-            <div>
+            <div class="min-w-0 grow basis-32 sm:grow-0 sm:basis-auto">
                 <label for="filter-sumber" class="block text-sm font-medium text-slate-700">Sumber</label>
-                <select id="filter-sumber" name="sumber" class="mt-1 block rounded-md border-slate-300 text-sm">
+                <select id="filter-sumber" name="sumber" class="mt-1 block w-full rounded-md border-slate-300 text-sm">
                     <option value="">Semua</option>
                     <option value="{{ SuratKeluar::SUMBER_SISTEM }}" @selected(request('sumber') === SuratKeluar::SUMBER_SISTEM)>Dari sistem</option>
                     <option value="{{ SuratKeluar::SUMBER_MANUAL }}" @selected(request('sumber') === SuratKeluar::SUMBER_MANUAL)>Arsip manual</option>
                 </select>
             </div>
-            <button class="rounded-md bg-indigo-800 px-4 py-2 text-sm text-white hover:bg-indigo-700">Terapkan</button>
+            <button class="grow sm:grow-0 rounded-md bg-indigo-800 px-4 py-2 text-sm text-white hover:bg-indigo-700">Terapkan</button>
             @if (request()->hasAny(['q', 'tahun', 'jenis', 'sumber']))
                 <a href="{{ $tabUrl($terhapus) }}" class="self-center text-sm text-slate-600 underline">Reset</a>
             @endif
@@ -73,51 +74,45 @@
             </p>
         @endif
 
-        <div class="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+        <div class="daftar relative bg-white border border-slate-200 rounded-lg overflow-x-auto">
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-left text-slate-600">
                     <tr>
-                        <th scope="col" class="px-4 py-3 font-medium">Nomor surat</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Perihal &amp; tujuan</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Jenis</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ $terhapus ? 'Dihapus' : 'Tanggal' }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">Sumber</th>
-                        <th scope="col" class="px-4 py-3 font-medium text-right">Aksi</th>
+                        <th scope="col" class="px-3 py-2 font-medium">Nomor</th>
+                        <th scope="col" class="px-3 py-2 font-medium">Perihal dan jenis</th>
+                        <th scope="col" class="px-3 py-2 font-medium">Tujuan</th>
+                        <th scope="col" class="px-3 py-2 font-medium">{{ $terhapus ? 'Dihapus' : 'Tanggal' }}</th>
+                        <th scope="col" class="px-3 py-2 font-medium text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($surats as $s)
-                        <tr>
-                            <td class="px-4 py-3 whitespace-nowrap font-mono text-xs">{{ $s->nomor_surat_resmi }}</td>
-                            <td class="px-4 py-3">
-                                <div class="font-medium text-slate-900">{{ $s->perihal }}</div>
-                                <div class="text-xs text-slate-600">{{ $s->tujuan_surat }}</div>
-                                @if ($terhapus && $s->alasan_hapus)
-                                    <div class="mt-1 text-xs text-amber-900">Alasan: {{ $s->alasan_hapus }}</div>
-                                @endif
+                        <tr class="hover:bg-slate-50">
+                            <td class="daftar-nomor px-3 py-2 whitespace-nowrap font-mono text-xs">{{ $s->nomor_surat_resmi }}</td>
+                            <td class="daftar-utama min-w-48 p-0">
+                                <div class="px-3 py-2">
+                                    <div class="font-medium text-slate-900">{{ $s->perihal }}</div>
+                                    <div class="text-xs text-slate-600">
+                                        {{ $s->jenisSurat?->nama_surat }}
+                                        {{-- Surat dari sistem adalah keadaan biasa, jadi hanya arsip manual yang ditandai. --}}
+                                        @if ($s->isManual())<span class="ml-1 inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2 font-medium text-slate-700 ring-1 ring-inset ring-slate-300">Arsip manual</span>@endif
+                                    </div>
+                                    @if ($terhapus && $s->alasan_hapus)
+                                        <div class="mt-1 text-xs text-amber-900">Alasan: {{ $s->alasan_hapus }}</div>
+                                    @endif
+                                </div>
                             </td>
-                            <td class="px-4 py-3 text-slate-700">{{ $s->jenisSurat?->nama_surat }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-slate-700">
-                                @if ($terhapus)
-                                    {{ SuratRenderer::tanggal($s->deleted_at) }}
-                                    @if ($s->dihapusOleh)<div class="text-xs text-slate-600">oleh {{ $s->dihapusOleh->name }}</div>@endif
-                                @else
-                                    {{ SuratRenderer::tanggal($s->tanggal_surat) }}
-                                @endif
+                            <td class="daftar-pihak min-w-32 px-3 py-2">{{ $s->tujuan_surat }}</td>
+                            <td class="px-3 py-2 text-slate-700" @if ($terhapus) data-label="Dihapus" @endif>
+                                <span class="whitespace-nowrap">{{ SuratRenderer::tanggalSingkat($terhapus ? $s->deleted_at : $s->tanggal_surat) }}</span>
+                                @if ($terhapus && $s->dihapusOleh)<span class="text-xs text-slate-600">oleh {{ $s->dihapusOleh->name }}</span>@endif
                             </td>
-                            <td class="px-4 py-3">
-                                @if ($s->isManual())
-                                    <span class="inline-flex whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-300">Arsip manual</span>
-                                @else
-                                    <span class="inline-flex whitespace-nowrap rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-800 ring-1 ring-inset ring-indigo-200">Dari sistem</span>
-                                @endif
-                            </td>
-                            <td class="px-2 py-1">
+                            <td class="daftar-akhir px-2 py-1">
                                 <div class="flex justify-end gap-1">
                                     @if ($terhapus)
                                         <form method="post" action="{{ route('arsip.pulihkan', $s) }}">
                                             @csrf
-                                            <button class="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-indigo-800 hover:bg-slate-50">Pulihkan</button>
+                                            <button class="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-indigo-800 hover:bg-slate-50">Pulihkan</button>
                                         </form>
                                     @else
                                         <a href="{{ route('surat-keluar.show', $s) }}" class="inline-flex h-11 w-11 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100" aria-label="Lihat {{ $s->nomor_surat_resmi }}" title="Lihat">
@@ -135,14 +130,14 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-4 py-10 text-center text-slate-600">
+                        <tr><td colspan="5" class="daftar-kosong px-4 py-10 text-center text-slate-600">
                             {{ $terhapus ? 'Tidak ada arsip yang dihapus.' : (request()->hasAny(['q', 'tahun', 'jenis', 'sumber']) ? 'Tidak ada arsip yang cocok dengan pencarian.' : 'Belum ada surat terbit.') }}
                         </td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <div class="mt-4">{{ $surats->links() }}</div>
+        <div class="halaman mt-4">{{ $surats->links() }}</div>
 
         <x-modal name="hapus-arsip" max-width="lg" focusable>
             <form method="post" :action="aksi" class="p-6 space-y-4">

@@ -193,7 +193,7 @@ class SinkronSurat
             ])),
             'isi' => fn () => $surat->isManual()
                 ? $this->baca('local', $surat->berkas_path)
-                : SuratRenderer::dokumen($surat)->output(),
+                : SuratRenderer::dokumen($surat),
         ];
     }
 

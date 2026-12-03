@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\SuratRenderer;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use setasign\Fpdi\Fpdi;
+use setasign\Fpdi\PdfParser\StreamReader;
 use Tests\TestCase;
 
 class LampiranSuratTest extends TestCase
@@ -108,6 +110,56 @@ class LampiranSuratTest extends TestCase
         $this->assertSame(2, $this->jumlahHalamanPdf($dengan));
     }
 
+    public function test_lampiran_landscape_dicetak_mendatar_setelah_halaman_surat_portrait(): void
+    {
+        $jenis = JenisSurat::where('nama_surat', 'like', 'Surat Dinas Prodi%')->first();
+        $jenis->update(['template_html' => str_replace('{{halaman_baru}}', '{{halaman_baru_landscape}}', $jenis->template_html)]);
+
+        $this->buat([
+            'judul_lampiran' => 'Lampiran Pengajuan SK',
+            'tabel_lampiran' => ['kolom' => ['NIM', 'Nama', 'Judul'], 'baris' => [['20230810070', 'Yohanes', 'Rancang Bangun Aplikasi']]],
+        ])->assertSessionHasNoErrors();
+        $surat = SuratKeluar::first();
+
+        $bagian = SuratRenderer::bagian($surat);
+        $this->assertTrue($bagian['lampiran_landscape']);
+        $this->assertStringNotContainsString('halaman_baru', $bagian['isi'].$bagian['lampiran']);
+        $this->actingAs($this->kaprodi)->get(route('surat-keluar.show', $surat))->assertSee('Halaman lampiran (dicetak landscape)');
+
+        $this->actingAs($this->kaprodi)->post(route('surat-keluar.setujui', $surat));
+        $res = $this->actingAs($this->staff)->get(route('surat-keluar.pdf', $surat->fresh()))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertStringStartsWith('attachment;', $res->headers->get('content-disposition'));
+
+        $this->assertSame(['P', 'L'], $this->orientasiHalaman($res->getContent()), 'halaman surat portrait, lampiran landscape');
+
+        // Orientasi ikut dibekukan di arsip: mengembalikan template tidak mengubah surat yang sudah terbit.
+        $jenis->update(['template_html' => str_replace('{{halaman_baru_landscape}}', '{{halaman_baru}}', $jenis->template_html)]);
+        $this->assertTrue(SuratRenderer::kertas($surat->fresh())['lampiran_landscape']);
+
+        $this->assertSame(['P', 'L'], $this->orientasiHalaman(SuratRenderer::dokumen($surat->fresh(), salinan: true)));
+    }
+
+    /** @return list<string> 'P' atau 'L' untuk tiap halaman */
+    private function orientasiHalaman(string $pdf): array
+    {
+        $pembaca = new Fpdi;
+        $jumlah = $pembaca->setSourceFile(StreamReader::createByString($pdf));
+
+        return array_map(fn ($i) => $pembaca->getTemplateSize($pembaca->importPage($i))['orientation'], range(1, $jumlah));
+    }
+
+    public function test_lampiran_kosong_tetap_satu_halaman_walau_landscape(): void
+    {
+        $jenis = JenisSurat::where('nama_surat', 'like', 'Surat Dinas Prodi%')->first();
+        $jenis->update(['template_html' => str_replace('{{halaman_baru}}', '{{halaman_baru_landscape}}', $jenis->template_html)]);
+
+        $this->buat([])->assertSessionHasNoErrors();
+        $surat = SuratKeluar::first();
+
+        $this->assertFalse(SuratRenderer::bagian($surat)['lampiran_landscape']);
+        $this->assertSame(1, $this->jumlahHalamanPdf($surat));
+    }
+
     public function test_validasi_tabel(): void
     {
         $kolomTerlaluBanyak = array_map(fn ($i) => "K$i", range(1, 9));
@@ -170,6 +222,10 @@ class LampiranSuratTest extends TestCase
 
         $this->actingAs($this->staff)->post(route('jenis-surat.store'), ['nama_surat' => 'Nama Terlarang'] + $dasar + [
             'form_schema' => json_encode([['name' => 'halaman_baru', 'label' => 'Halaman', 'type' => 'text']]),
+        ])->assertSessionHasErrors('form_schema');
+
+        $this->actingAs($this->staff)->post(route('jenis-surat.store'), ['nama_surat' => 'Nama Terlarang Landscape'] + $dasar + [
+            'form_schema' => json_encode([['name' => 'halaman_baru_landscape', 'label' => 'Halaman', 'type' => 'text']]),
         ])->assertSessionHasErrors('form_schema');
     }
 

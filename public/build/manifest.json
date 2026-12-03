@@ -49,12 +49,12 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-DUF3WWwm.css",
+    "file": "assets/app-B7rJ-UCh.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-_QkMNhFI.js",
+    "file": "assets/app-DqGxIqQP.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -67,7 +67,7 @@
     ]
   },
   "resources/js/ocr.js": {
-    "file": "assets/ocr-CR-xlp47.js",
+    "file": "assets/ocr-B_rr3UH_.js",
     "name": "ocr",
     "src": "resources/js/ocr.js",
     "isDynamicEntry": true,

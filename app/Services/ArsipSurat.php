@@ -20,7 +20,7 @@ class ArsipSurat
     /**
      * Arsip dibuat bila belum ada.
      *
-     * @return array{isi: string, lampiran: string, penandatangan: ?array, ttd: ?string, kop: ?string, identitas: array, logo: ?string}
+     * @return array{isi: string, lampiran: string, lampiran_landscape: bool, penandatangan: ?array, ttd: ?string, kop: ?string, identitas: array, logo: ?string}
      */
     public static function ambil(SuratKeluar $surat): array
     {
@@ -39,6 +39,8 @@ class ArsipSurat
         // Arsip yang dibuat sebelum identitas bisa diatur selalu memakai nilai config, bukan Pengaturan.
         $arsip['identitas'] ??= Arr::only(config('prodi'), Identitas::PADA_SURAT);
         $arsip['logo'] ??= LogoService::bawaanDataUri();
+        // Arsip dari sebelum ada lampiran landscape selalu dicetak portrait.
+        $arsip['lampiran_landscape'] ??= false;
 
         return $arsip;
     }

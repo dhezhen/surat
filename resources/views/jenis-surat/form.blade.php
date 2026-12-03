@@ -102,6 +102,7 @@
                     <button type="button" @mousedown.prevent @click="sisipField(n)" class="rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-xs hover:bg-slate-100" x-text="'@{{' + n + '}}'"></button>
                 </template>
                 <button type="button" @mousedown.prevent @click="sisipField('halaman_baru')" title="Teks sesudah penanda ini menjadi halaman lampiran setelah tanda tangan" class="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-xs text-amber-900 hover:bg-amber-100">@{{halaman_baru}}</button>
+                <button type="button" @mousedown.prevent @click="sisipField('halaman_baru_landscape')" title="Seperti halaman_baru, tetapi lampiran dicetak pada A4 landscape untuk tabel yang lebar" class="rounded border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-xs text-amber-900 hover:bg-amber-100">@{{halaman_baru_landscape}}</button>
                 <template x-for="f in fields.filter((x) => x.name && x.label.trim())" :key="f.name">
                     <span class="inline-flex gap-1">
                         <button type="button" @mousedown.prevent @click="sisipField(f.name)" class="rounded border border-indigo-300 bg-indigo-50 px-2 py-0.5 font-mono text-xs text-indigo-900 hover:bg-indigo-100" x-text="'@{{' + f.name + '}}'"></button>

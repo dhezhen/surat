@@ -10,8 +10,12 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Illuminate\Support\Str;
+use setasign\Fpdi\Fpdi;
+use setasign\Fpdi\PdfParser\StreamReader;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class SuratRenderer
 {
@@ -43,22 +47,56 @@ class SuratRenderer
             return self::berkasManual($surat, $unduh);
         }
 
-        $pdf = self::dokumen($surat, $salinan);
+        $isi = self::dokumen($surat, $salinan);
         $nama = ($salinan ? 'Salinan-' : 'Surat-').str_replace(['/', '\\'], '-', $surat->nomor_surat_resmi).'.pdf';
 
-        return $unduh ? $pdf->download($nama) : $pdf->stream($nama);
+        return new Response($isi, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => HeaderUtils::makeDisposition($unduh ? 'attachment' : 'inline', $nama, str_replace('%', '', Str::ascii($nama))),
+            'Content-Length' => strlen($isi),
+        ]);
     }
 
-    /** PDF surat yang disusun sistem (bukan arsip manual). */
-    public static function dokumen(SuratKeluar $surat, bool $salinan = false): \Barryvdh\DomPDF\PDF
+    /** Isi berkas PDF surat yang disusun sistem (bukan arsip manual). */
+    public static function dokumen(SuratKeluar $surat, bool $salinan = false): string
     {
         $surat->loadMissing(['jenisSurat', 'penyetuju']);
         $kertas = self::kertas($surat);
         if ($salinan && $kertas['ttd']) {
             $kertas['ttd'] = self::capSalinan($kertas['ttd']);
         }
+        $data = ['surat' => $surat, 'pdf' => true, 'salinan' => $salinan] + $kertas;
 
-        return Pdf::loadView('pdf.surat', ['surat' => $surat, 'pdf' => true, 'salinan' => $salinan] + $kertas)->setPaper('a4');
+        if ($kertas['lampiran'] === '' || empty($kertas['lampiran_landscape'])) {
+            return Pdf::loadView('pdf.surat', $data)->setPaper('a4')->output();
+        }
+
+        // DomPDF hanya mengenal satu ukuran kertas per dokumen, jadi lampiran landscape dirender terpisah lalu digabung.
+        return self::gabung([
+            Pdf::loadView('pdf.surat', ['lampiran' => ''] + $data)->setPaper('a4')->output(),
+            Pdf::loadView('pdf.surat', ['hanyaLampiran' => true] + $data)->setPaper('a4', 'landscape')->output(),
+        ], 'Surat '.$surat->nomor_surat_resmi);
+    }
+
+    /** @param list<string> $berkas isi PDF yang digabung berurutan, tiap halaman mempertahankan ukuran dan orientasinya. */
+    private static function gabung(array $berkas, string $judul): string
+    {
+        $gabungan = new Fpdi;
+        $gabungan->SetTitle($judul, true);
+        $gabungan->SetCreator('Sistem Surat');
+        $gabungan->SetAutoPageBreak(false);
+
+        foreach ($berkas as $isi) {
+            $jumlah = $gabungan->setSourceFile(StreamReader::createByString($isi));
+            for ($i = 1; $i <= $jumlah; $i++) {
+                $halaman = $gabungan->importPage($i);
+                $ukuran = $gabungan->getTemplateSize($halaman);
+                $gabungan->AddPage($ukuran['orientation'], [$ukuran['width'], $ukuran['height']]);
+                $gabungan->useTemplate($halaman);
+            }
+        }
+
+        return $gabungan->Output('S');
     }
 
     /** Berkas arsip manual adalah hasil pindai surat asli, jadi diberikan apa adanya tanpa cap salinan. */
@@ -116,6 +154,12 @@ class SuratRenderer
         return $tgl ? Carbon::parse($tgl)->locale('id')->translatedFormat('j F Y') : '';
     }
 
+    /** Untuk daftar yang padat, mis. "3 Des 2026". */
+    public static function tanggalSingkat(null|string|\DateTimeInterface $tgl): string
+    {
+        return $tgl ? Carbon::parse($tgl)->locale('id')->translatedFormat('j M Y') : '';
+    }
+
     /** Peta placeholder => nilai (sudah di-escape HTML) untuk sebuah surat. */
     public static function variabel(SuratKeluar $surat): array
     {
@@ -164,20 +208,29 @@ class SuratRenderer
 
     /**
      * Template dibagi dua pada penanda {{halaman_baru}}: bagian pertama menjadi isi surat, bagian sesudahnya
-     * menjadi halaman lampiran yang dicetak setelah tanda tangan. Lampiran kosong dibuang.
+     * menjadi halaman lampiran yang dicetak setelah tanda tangan. Penanda {{halaman_baru_landscape}} mencetak
+     * lampiran pada A4 landscape, untuk tabel yang lebar. Lampiran kosong dibuang.
+     *
+     * @return array{isi: string, lampiran: string, lampiran_landscape: bool}
      */
     public static function bagian(SuratKeluar $surat): array
     {
         $vars = self::variabel($surat);
-        $potongan = preg_split('/\{\{\s*halaman_baru\s*\}\}/', $surat->jenisSurat->template_html, 2);
+        $template = $surat->jenisSurat->template_html;
+        [$depan, $belakang, $landscape] = [$template, '', false];
+        if (preg_match('/\{\{\s*halaman_baru(_landscape)?\s*\}\}/', $template, $m, PREG_OFFSET_CAPTURE)) {
+            $depan = substr($template, 0, $m[0][1]);
+            $belakang = substr($template, $m[0][1] + strlen($m[0][0]));
+            $landscape = ($m[1][1] ?? -1) !== -1;
+        }
 
-        $isi = self::isiTemplate($potongan[0], $vars);
-        $lampiran = isset($potongan[1]) ? self::isiTemplate($potongan[1], $vars) : '';
+        $isi = self::isiTemplate($depan, $vars);
+        $lampiran = self::isiTemplate($belakang, $vars);
         if (trim(strip_tags($lampiran)) === '' && ! str_contains($lampiran, '<table')) {
             $lampiran = '';
         }
 
-        return ['isi' => $isi, 'lampiran' => $lampiran];
+        return ['isi' => $isi, 'lampiran' => $lampiran, 'lampiran_landscape' => $lampiran !== '' && $landscape];
     }
 
     private static function isiTemplate(string $template, array $vars): string

@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <title>Surat {{ $surat->nomor_surat_resmi }}</title>
     <style>
-        @page { size: A4; margin: 2cm 2.5cm 2.5cm 3cm; }
+        {{-- $hanyaLampiran: render terpisah untuk lampiran landscape, yang lalu digabung dengan halaman surat. --}}
+        @page { size: A4 {{ empty($hanyaLampiran) ? 'portrait' : 'landscape' }}; margin: 2cm 2.5cm 2.5cm 3cm; }
         body { margin: 0; font-family: "Times New Roman", Times, serif; font-size: 12pt; }
         .watermark { position: fixed; left: 0; width: 100%; z-index: 1000; text-align: center; transform: rotate(-25deg); font-family: Helvetica, sans-serif; font-size: 40pt; font-weight: bold; color: #b91c1c; opacity: 0.2; }
     </style>

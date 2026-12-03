@@ -222,6 +222,7 @@
                 get tanggalPanjang() { return tgl(this.tanggal); },
                 get isi() { return this.bagian.isi; },
                 get lampiran() { return this.bagian.lampiran; },
+                get lampiranLandscape() { return this.bagian.landscape; },
                 tabelHtml(t) {
                     if (!t || !Array.isArray(t.kolom) || !Array.isArray(t.baris)) return '';
                     const baris = t.baris.filter((b) => b.some((c) => String(c).trim() !== ''));
@@ -234,7 +235,7 @@
                         + '</tbody></table>';
                 },
                 get bagian() {
-                    if (!this.jenis) return {isi: '', lampiran: ''};
+                    if (!this.jenis) return {isi: '', lampiran: '', landscape: false};
                     const v = {
                         nomor_surat: awal.nomorTetap
                             ? esc(this.nomor) + ' <em style="color:#92400e">(dalam revisi)</em>'
@@ -262,10 +263,13 @@
                         } else v[f.name] = esc(x);
                     });
                     const isiTpl = (t) => t.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (m, k) => v[k] ?? '');
-                    const [depan, ...belakang] = this.jenis.template.split(/\{\{\s*halaman_baru\s*\}\}/);
-                    const lampiran = isiTpl(belakang.join(''));
+                    // Sama dengan SuratRenderer::bagian(): dipotong pada penanda halaman baru yang pertama.
+                    const tpl = this.jenis.template;
+                    const m = tpl.match(/\{\{\s*halaman_baru(_landscape)?\s*\}\}/);
+                    const depan = m ? tpl.slice(0, m.index) : tpl;
+                    const lampiran = m ? isiTpl(tpl.slice(m.index + m[0].length)) : '';
                     const kosong = lampiran.replace(/<[^>]*>/g, '').trim() === '' && !lampiran.includes('<table');
-                    return {isi: isiTpl(depan), lampiran: kosong ? '' : lampiran};
+                    return {isi: isiTpl(depan), lampiran: kosong ? '' : lampiran, landscape: !kosong && !!(m && m[1])};
                 },
             };
         }

@@ -69,7 +69,7 @@ class JenisSuratController extends Controller
         foreach ($schema as $i => $f) {
             $name = is_array($f) ? ($f['name'] ?? '') : '';
             if (! preg_match('/^[a-z][a-z0-9_]*$/', $name) || empty($f['label'])
-                || in_array($name, ['nomor_surat', 'tanggal_surat', 'tujuan_surat', 'perihal', 'halaman_baru'], true)
+                || in_array($name, ['nomor_surat', 'tanggal_surat', 'tujuan_surat', 'perihal', 'halaman_baru', 'halaman_baru_landscape'], true)
                 || in_array($name, $names, true)
                 || ! in_array($f['type'] ?? 'text', ['text', 'textarea', 'richtext', 'list', 'tabel', 'date', 'number', 'select'], true)
                 || (($f['type'] ?? '') === 'select' && empty($f['options']))

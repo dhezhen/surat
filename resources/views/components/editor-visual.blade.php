@@ -18,6 +18,7 @@
             <button type="button" @mousedown.prevent @click="sisipTabel()" class="h-8 rounded px-2 hover:bg-slate-200">Tabel isian</button>
             <button type="button" @mousedown.prevent @click="sisipKepala()" title="Nomor, Lampiran, Perihal, dan Kepada Yth." class="h-8 rounded px-2 hover:bg-slate-200">Kepala surat</button>
             <button type="button" @mousedown.prevent @click="sisipHalamanBaru()" title="Teks sesudah penanda ini menjadi halaman lampiran setelah tanda tangan" class="h-8 rounded px-2 hover:bg-slate-200">Halaman lampiran</button>
+            <button type="button" @mousedown.prevent @click="sisipHalamanBaru(true)" title="Seperti Halaman lampiran, tetapi dicetak pada A4 landscape untuk tabel yang lebar" class="h-8 rounded px-2 hover:bg-slate-200">Lampiran landscape</button>
         @endif
         @if ($ai)
             <span class="mx-1 h-5 w-px bg-slate-300" aria-hidden="true"></span>

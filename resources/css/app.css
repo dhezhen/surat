@@ -94,6 +94,48 @@
 .editor-area table { border-collapse: collapse; }
 .editor-area td { padding: 2px 4px; vertical-align: top; outline: 1px dashed #cbd5e1; }
 
+/*
+ * Daftar surat. Di wadah yang terlalu sempit untuk semua kolom, tiap baris disusun ulang menjadi blok:
+ * perihal dulu, lalu rincian. Mengikuti lebar wadah karena sidebar ikut mengurangi ruang di laptop.
+ */
+.daftar { container-type: inline-size; }
+
+@container (max-width: 56rem) {
+    .daftar table, .daftar tbody { display: block; }
+    /* Judul kolom tetap ada untuk pembaca layar. */
+    .daftar thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .daftar tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.25rem 0.75rem 0.625rem; }
+    .daftar tbody td { display: block; min-width: 0; padding: 0; }
+    .daftar tbody td:is(:empty, .daftar-hampa) { display: none; }
+    .daftar .daftar-utama { order: -2; flex: 1 0 100%; overflow-wrap: anywhere; }
+    .daftar .daftar-utama > * { padding: 0.5rem 0 0.25rem; }
+    .daftar .daftar-pihak { order: -1; flex: 1 0 100%; overflow-wrap: anywhere; }
+    .daftar .daftar-akhir { margin-left: auto; }
+    .daftar .daftar-kosong { flex: 1; padding: 1.5rem 0; }
+    .daftar td[data-label]::before { content: attr(data-label) ' '; color: rgb(var(--teks-slate-600)); }
+}
+
+@container (min-width: 36rem) and (max-width: 56rem) {
+    .daftar .daftar-utama { flex: 1 1 55%; }
+    .daftar .daftar-pihak { flex: 1 1 35%; }
+}
+
+/* Selebar ponsel: nomor sebaris sendiri agar tanggal dan status tidak terpisah. */
+@container (max-width: 30rem) {
+    .daftar .daftar-nomor { flex: 1 0 100%; }
+    .daftar .daftar-tambahan { order: 1; flex: 1 0 100%; }
+}
+
+/* Sasaran sentuh 44px; huruf 16px mencegah iOS memperbesar halaman saat kolom isian disentuh. */
+@media (max-width: 1023px) {
+    .saring :is(input, select, button, a), .halaman nav :is(a, span.inline-flex) { min-height: 2.75rem; }
+    .saring a { display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 639px) {
+    .saring :is(input, select) { font-size: 1rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     * {
         transition-duration: 0.01ms !important;
