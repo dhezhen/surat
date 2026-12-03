@@ -40,7 +40,7 @@
         @if ($user->isKaprodi())
             <section class="bg-white border border-slate-200 rounded-lg p-6" x-data="padTandaTangan()">
                 <h2 class="font-semibold text-slate-900">Gambar Tanda Tangan Digital</h2>
-                <p class="mt-1 text-sm text-slate-600">Dipakai pada surat dengan metode TTD digital, tampil di samping QR Code. Latar putih otomatis dibuat transparan.</p>
+                <p class="mt-1 text-sm text-slate-600">Dipakai pada surat dengan metode TTD digital, tanpa QR Code. Latar putih otomatis dibuat transparan.</p>
 
                 @if ($user->signature_path)
                     <div class="mt-4 flex flex-wrap items-center gap-4">

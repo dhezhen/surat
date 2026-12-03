@@ -32,13 +32,13 @@ class SuratKeluar extends Model
         ],
         self::TTD_QR => [
             'label' => 'TTD QR Code',
-            'keterangan' => 'QR Code verifikasi menggantikan tanda tangan.',
+            'keterangan' => 'QR Code verifikasi menggantikan gambar tanda tangan.',
             'pratinjau' => '[QR Code muncul setelah disetujui]',
         ],
         self::TTD_DIGITAL => [
             'label' => 'TTD digital',
-            'keterangan' => 'Gambar tanda tangan dari profil Ketua Prodi, disertai QR Code verifikasi.',
-            'pratinjau' => '[Tanda tangan digital & QR Code muncul setelah disetujui]',
+            'keterangan' => 'Gambar tanda tangan dari profil Ketua Prodi, tanpa QR Code.',
+            'pratinjau' => '[Tanda tangan digital muncul setelah disetujui]',
         ],
     ];
 

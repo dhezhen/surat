@@ -40,9 +40,9 @@
 
                 <div style="height:80px; margin:4px 0">
                     @if ($surat->isTerbit())
-                        {{-- TTD basah: $qr dan $ttd kosong sehingga ruangnya dibiarkan untuk ditandatangani. --}}
+                        {{-- Hanya salah satu yang terisi. TTD basah: keduanya kosong agar ruangnya bisa ditandatangani. --}}
                         @if ($qr ?? null)<img src="{{ $qr }}" style="width:76px; height:76px">@endif
-                        @if ($ttd ?? null)<img src="{{ $ttd }}" style="height:76px; max-width:170px; margin-left:6px">@endif
+                        @if ($ttd ?? null)<img src="{{ $ttd }}" style="height:76px; max-width:170px">@endif
                     @elseif (! empty($live))
                         <div style="font-size:9pt; color:#777; padding-top:30px" x-text="@js(array_map(fn ($m) => $m['pratinjau'], \App\Models\SuratKeluar::METODE_TTD))[metodeTtd]"></div>
                     @else

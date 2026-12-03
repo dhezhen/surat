@@ -186,7 +186,9 @@ class SinkronSurat
             'mime' => self::MIME['pdf'],
             // PDF buatan sistem tidak disimpan dan byte-nya selalu berbeda, jadi yang dibandingkan bahan penyusunnya.
             'sidik' => sha1($surat->isManual() ? (string) $surat->berkas_path : implode('|', [
-                $surat->uuid_validasi, $surat->nomor_surat_resmi, $surat->metode_ttd,
+                $surat->uuid_validasi, $surat->nomor_surat_resmi,
+                // Penanda baru agar salinan lama yang memuat QR sekaligus tanda tangan ikut diganti.
+                $surat->metode_ttd === SuratKeluar::TTD_DIGITAL ? 'digital-tanpa-qr' : $surat->metode_ttd,
                 $surat->tanggal_surat->toDateString(), route('validasi', $surat->uuid_validasi),
             ])),
             'isi' => fn () => $surat->isManual()

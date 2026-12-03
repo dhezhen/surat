@@ -25,9 +25,10 @@ class SuratRenderer
         $arsip = ArsipSurat::ambil($surat);
         $penandatangan = $arsip['penandatangan'] ? new User($arsip['penandatangan']) : null;
 
-        // QR tidak ikut dibekukan: alamatnya mengikuti domain yang sedang dipakai.
+        // QR dan gambar tanda tangan tidak pernah tampil bersamaan. Surat lama bermetode digital yang arsipnya
+        // tidak memuat gambar tetap memakai QR. QR tidak ikut dibekukan: alamatnya mengikuti domain yang dipakai.
         $qr = null;
-        if ($surat->metodeTtd($penandatangan) !== SuratKeluar::TTD_BASAH) {
+        if ($surat->metodeTtd($penandatangan) !== SuratKeluar::TTD_BASAH && empty($arsip['ttd'])) {
             $svg = QrCode::format('svg')->size(90)->margin(0)->generate(route('validasi', $surat->uuid_validasi));
             $qr = 'data:image/svg+xml;base64,'.base64_encode($svg);
         }

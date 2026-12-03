@@ -90,15 +90,26 @@ class MetodeTandaTanganTest extends TestCase
         $this->assertStringNotContainsString(self::GAMBAR_TTD, $blok);
     }
 
-    public function test_ttd_digital_menampilkan_gambar_dan_qr(): void
+    public function test_ttd_digital_hanya_menampilkan_gambar(): void
     {
         $this->beriTandaTangan();
         $surat = $this->buatSurat('digital');
         $this->setujui($surat)->assertSessionHasNoErrors();
 
         $blok = $this->blokTandaTangan($surat);
-        $this->assertStringContainsString(self::GAMBAR_QR, $blok);
+        $this->assertStringNotContainsString(self::GAMBAR_QR, $blok);
         $this->assertStringContainsString(self::GAMBAR_TTD, $blok);
+    }
+
+    public function test_surat_lama_digital_tanpa_gambar_tetap_memakai_qr(): void
+    {
+        $surat = $this->buatSurat('qr');
+        $this->setujui($surat)->assertSessionHasNoErrors();
+        $surat->fresh()->forceFill(['metode_ttd' => 'digital'])->save();
+
+        $blok = $this->blokTandaTangan($surat);
+        $this->assertStringContainsString(self::GAMBAR_QR, $blok);
+        $this->assertStringNotContainsString(self::GAMBAR_TTD, $blok);
     }
 
     public function test_kaprodi_dapat_mengganti_metode_saat_menyetujui(): void
