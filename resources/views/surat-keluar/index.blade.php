@@ -1,5 +1,12 @@
+@php
+    $pengguna = Auth::user();
+    // Kolom aksi hanya memakan tempat bila ada surat di halaman ini yang boleh dihapus.
+    $adaAksi = $surats->contains(fn ($s) => $s->bolehDihapusOleh($pengguna));
+@endphp
+
 <x-app-layout>
     <x-slot name="title">Surat Keluar</x-slot>
+    <x-slot name="lebar">max-w-[100rem]</x-slot>
     <x-slot name="header">
         <h1 class="text-xl font-semibold text-slate-900">Surat Keluar</h1>
         @if (Auth::user()->isStaff())
@@ -11,15 +18,15 @@
     </x-slot>
 
     <form method="get" class="mb-4 flex flex-wrap gap-2">
-        <input name="q" value="{{ request('q') }}" placeholder="Cari nomor, perihal, tujuan, nama…" class="w-full sm:w-72 rounded-md border-slate-300 text-sm">
-        <select name="status" class="rounded-md border-slate-300 text-sm">
+        <input name="q" aria-label="Cari surat" value="{{ request('q') }}" placeholder="Cari nomor, perihal, tujuan, nama…" class="w-full sm:w-auto sm:grow sm:basis-64 rounded-md border-slate-300 text-sm">
+        <select name="status" aria-label="Status surat" class="rounded-md border-slate-300 text-sm">
             <option value="">Semua status</option>
             @foreach (['draft' => 'Draf', 'menunggu_approval' => 'Menunggu Persetujuan', 'revisi' => 'Perlu Revisi', 'terbit' => 'Terbit'] as $v => $l)
                 @continue(Auth::user()->isKaprodi() && $v === 'draft')
                 <option value="{{ $v }}" @selected(request('status') === $v)>{{ $l }}</option>
             @endforeach
         </select>
-        <input name="tahun" type="number" value="{{ request('tahun') }}" placeholder="Tahun" class="w-28 rounded-md border-slate-300 text-sm">
+        <input name="tahun" type="number" aria-label="Tahun surat" value="{{ request('tahun') }}" placeholder="Tahun" class="w-28 rounded-md border-slate-300 text-sm">
         <button class="rounded-md bg-indigo-800 px-4 text-sm text-white hover:bg-indigo-700">Terapkan</button>
         @if (request()->hasAny(['q', 'status', 'tahun']))
             <a href="{{ route('surat-keluar.index') }}" class="self-center text-sm text-slate-600 underline">Reset</a>
@@ -30,38 +37,43 @@
         <table class="min-w-full text-sm">
             <thead class="bg-slate-50 text-left text-slate-600">
                 <tr>
-                    <th class="px-4 py-3 font-medium">Nomor</th>
-                    <th class="px-4 py-3 font-medium">Perihal</th>
-                    <th class="px-4 py-3 font-medium">Tujuan</th>
-                    <th class="px-4 py-3 font-medium">Jenis</th>
-                    <th class="px-4 py-3 font-medium">Tanggal</th>
-                    <th class="px-4 py-3 font-medium">Status</th>
-                    @if (Auth::user()->isStaff() || Auth::user()->isSuperAdmin())<th class="px-4 py-3 font-medium"><span class="sr-only">Aksi</span></th>@endif
+                    <th scope="col" class="px-3 py-2 font-medium">Nomor</th>
+                    <th scope="col" class="px-3 py-2 font-medium">Perihal dan jenis</th>
+                    <th scope="col" class="px-3 py-2 font-medium">Tujuan</th>
+                    <th scope="col" class="px-3 py-2 font-medium">Tanggal</th>
+                    <th scope="col" class="px-3 py-2 font-medium">Status</th>
+                    @if ($adaAksi)<th scope="col" class="px-3 py-2 font-medium"><span class="sr-only">Aksi</span></th>@endif
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse ($surats as $s)
                     <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 whitespace-nowrap font-mono text-xs">{{ $s->nomor_surat_resmi ?? '—' }}</td>
-                        <td class="px-4 py-3"><a href="{{ route('surat-keluar.show', $s) }}" class="font-medium text-indigo-800 hover:underline">{{ $s->perihal }}</a></td>
-                        <td class="px-4 py-3">{{ $s->tujuan_surat }}</td>
-                        <td class="px-4 py-3 whitespace-nowrap">{{ $s->jenisSurat->nama_surat }}</td>
-                        <td class="px-4 py-3 whitespace-nowrap">{{ \App\Services\SuratRenderer::tanggal($s->tanggal_surat) }}</td>
-                        <td class="px-4 py-3"><x-status-badge :surat="$s" /></td>
-                        @if (Auth::user()->isStaff() || Auth::user()->isSuperAdmin())
-                            <td class="px-4 py-3 whitespace-nowrap">
-                                @if ($s->bolehDihapusOleh(Auth::user()))
-                                    @php $tanya = $s->nomor_surat_resmi ? 'Hapus surat bernomor '.$s->nomor_surat_resmi.'?Nomornya tidak dipakai ulang dan QR Code menjadi tidak valid. Surat dapat dipulihkan dari menu Surat Terhapus.' : 'Hapus surat ini?'; @endphp
+                        <td class="px-3 py-2 whitespace-nowrap text-xs">
+                            @if ($s->nomor_surat_resmi)<span class="font-mono">{{ $s->nomor_surat_resmi }}</span>@else<span class="text-slate-600">Belum bernomor</span>@endif
+                        </td>
+                        <td class="min-w-48 p-0">
+                            <a href="{{ route('surat-keluar.show', $s) }}" class="group block px-3 py-2">
+                                <span class="block font-medium text-indigo-800 group-hover:underline">{{ $s->perihal }}</span>
+                                <span class="block text-xs text-slate-600">{{ $s->jenisSurat->nama_surat }}</span>
+                            </a>
+                        </td>
+                        <td class="min-w-32 px-3 py-2">{{ $s->tujuan_surat }}</td>
+                        <td class="px-3 py-2 whitespace-nowrap">{{ \App\Services\SuratRenderer::tanggal($s->tanggal_surat) }}</td>
+                        <td class="px-3 py-2"><x-status-badge :surat="$s" /></td>
+                        @if ($adaAksi)
+                            <td class="px-3 py-0 whitespace-nowrap text-right">
+                                @if ($s->bolehDihapusOleh($pengguna))
+                                    @php $tanya = $s->nomor_surat_resmi ? 'Hapus surat bernomor '.$s->nomor_surat_resmi."?\n\n".'Nomornya tidak dipakai ulang dan QR Code menjadi tidak valid. Surat dapat dipulihkan dari menu Surat Terhapus.' : 'Hapus surat ini?'; @endphp
                                     <form method="post" action="{{ route('surat-keluar.destroy', $s) }}" onsubmit="return confirm(@js($tanya))">
                                         @csrf @method('delete')
-                                        <button class="text-red-700 hover:underline">Hapus</button>
+                                        <button aria-label="Hapus surat {{ $s->perihal }}" class="inline-flex min-h-11 items-center text-red-700 hover:underline">Hapus</button>
                                     </form>
                                 @endif
                             </td>
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-slate-600">
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-600">
                         @if (request()->hasAny(['q', 'status', 'tahun']))
                             Tidak ada surat yang cocok dengan filter ini. <a href="{{ route('surat-keluar.index') }}" class="text-indigo-800 underline">Hapus filter</a>.
                         @elseif (Auth::user()->isStaff())
