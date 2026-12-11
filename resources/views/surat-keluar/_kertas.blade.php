@@ -6,9 +6,16 @@
     .kertas-isi { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.35; color: #000; }
     .kertas-isi p { margin: 0 0 8px 0; text-align: justify; }
     .kertas-isi p.indent { text-indent: 1.25cm; }
+    .kertas-isi ol { list-style-type: decimal; }
+    .kertas-isi ul { list-style-type: disc; }
+    .kertas-isi ol, .kertas-isi ul { padding-left: 1.2cm; margin: 0 0 8px 0; }
     .kertas-isi li { text-align: justify; }
+    .kertas-isi h1 { font-size: 16pt; font-weight: bold; margin: 0 0 8px 0; }
+    .kertas-isi h2 { font-size: 14pt; font-weight: bold; margin: 0 0 8px 0; }
+    .kertas-isi h3 { font-size: 12pt; font-weight: bold; margin: 0 0 8px 0; }
     .kertas-isi table { border-collapse: collapse; }
     .kertas-isi td { padding: 0 4px 0 0; vertical-align: top; }
+    .kertas-isi table[border="1"] td, .kertas-isi table[border="1"] th { border: 1px solid #000; padding: 3px 6px; }
     .kertas-ttd { width: 100%; margin-top: 18px; page-break-inside: avoid; }
     .kertas-ttd td { vertical-align: top; }
 </style>

@@ -17,6 +17,7 @@ class HtmlSanitizer
         'p', 'br', 'div', 'span', 'strong', 'b', 'em', 'i', 'u', 'sub', 'sup',
         'ol', 'ul', 'li', 'table', 'thead', 'tbody', 'tr', 'td', 'th',
         'h1', 'h2', 'h3', 'h4', 'blockquote', 'hr',
+        's', 'strike', 'caption', 'colgroup', 'col', 'tfoot',
     ];
 
     /** Tag yang dibuang beserta isinya. */
@@ -24,7 +25,10 @@ class HtmlSanitizer
 
     private const GAYA_DIIZINKAN = [
         'text-align', 'text-indent', 'margin', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom',
-        'padding-left', 'width', 'vertical-align', 'font-weight', 'font-style', 'text-decoration', 'line-height',
+        'padding', 'padding-left', 'padding-right', 'width', 'height', 'vertical-align', 'line-height',
+        'font-family', 'font-size', 'font-weight', 'font-style', 'text-decoration', 'text-transform',
+        'color', 'background-color', 'list-style-type',
+        'border', 'border-collapse', 'border-width', 'border-style', 'border-color',
     ];
 
     public static function bersihkan(string $html): string
@@ -96,6 +100,8 @@ class HtmlSanitizer
                 'style' => self::bersihkanGaya($nilai) !== '',
                 'class' => $nilai === 'indent',
                 'colspan', 'rowspan' => ctype_digit($nilai),
+                'border' => $el->tagName === 'table' && in_array($nilai, ['0', '1'], true),
+                'start' => $el->tagName === 'ol' && ctype_digit($nilai),
                 default => false,
             };
 
@@ -117,7 +123,14 @@ class HtmlSanitizer
             [$prop, $nilai] = array_map('trim', explode(':', $deklarasi, 2));
             $prop = strtolower($prop);
 
-            if (in_array($prop, self::GAYA_DIIZINKAN, true) && preg_match('/^[A-Za-z0-9\s.,%\-]+$/', $nilai)) {
+            // Warna rgb() dan #heksa diganti dulu agar tanda kurung lain (url(), expression()) tetap ditolak.
+            $tanpaWarna = preg_replace('/rgba?\([0-9\s.,%]+\)|#[0-9A-Fa-f]{3,8}\b/', 'warna', $nilai);
+            // Nama huruf berspasi dikutip, mis. 'Times New Roman'.
+            if ($prop === 'font-family') {
+                $tanpaWarna = str_replace(['"', "'"], '', $tanpaWarna);
+            }
+
+            if (in_array($prop, self::GAYA_DIIZINKAN, true) && preg_match('/^[A-Za-z0-9\s.,%\-]+$/', $tanpaWarna)) {
                 $keluar[] = "{$prop}: {$nilai}";
             }
         }

@@ -1,7 +1,9 @@
-@props(['template' => false, 'tinggi' => '14rem', 'ai' => false])
+@props(['template' => false, 'tinggi' => '14rem', 'ai' => false, 'lengkap' => false])
 
-<div x-data="editorVisual({ template: @js($template), url: @js(route('ai.susun')) })" x-modelable="html" {{ $attributes }}>
+<div x-data="editorVisual({ template: @js($template), url: @js(route('ai.susun')), lengkap: @js($lengkap), tinggi: 460 })" x-modelable="html" {{ $attributes }}>
+    @if (! $lengkap || $ai)
     <div class="flex flex-wrap items-center gap-1 rounded-t-md border border-b-0 border-slate-300 bg-slate-50 px-2 py-1.5 text-sm" role="toolbar" aria-label="Pemformatan teks">
+    @unless ($lengkap)
         <button type="button" @mousedown.prevent @click="perintah('bold')" title="Tebal" aria-label="Tebal" class="h-8 w-8 rounded font-bold hover:bg-slate-200">B</button>
         <button type="button" @mousedown.prevent @click="perintah('italic')" title="Miring" aria-label="Miring" class="h-8 w-8 rounded italic hover:bg-slate-200">I</button>
         <button type="button" @mousedown.prevent @click="perintah('underline')" title="Garis bawah" aria-label="Garis bawah" class="h-8 w-8 rounded underline hover:bg-slate-200">U</button>
@@ -20,11 +22,13 @@
             <button type="button" @mousedown.prevent @click="sisipHalamanBaru()" title="Teks sesudah penanda ini menjadi halaman lampiran setelah tanda tangan" class="h-8 rounded px-2 hover:bg-slate-200">Halaman lampiran</button>
             <button type="button" @mousedown.prevent @click="sisipHalamanBaru(true)" title="Seperti Halaman lampiran, tetapi dicetak pada A4 landscape untuk tabel yang lebar" class="h-8 rounded px-2 hover:bg-slate-200">Lampiran landscape</button>
         @endif
+    @endunless
         @if ($ai)
-            <span class="mx-1 h-5 w-px bg-slate-300" aria-hidden="true"></span>
+            @unless ($lengkap)<span class="mx-1 h-5 w-px bg-slate-300" aria-hidden="true"></span>@endunless
             <button type="button" @click="panelAi = ! panelAi" :aria-expanded="panelAi.toString()" class="h-8 rounded px-2 font-medium text-indigo-900 hover:bg-slate-200" :class="panelAi && 'nm-inset'">Susun dengan AI</button>
         @endif
     </div>
+    @endif
 
     @if ($ai)
         <div x-show="panelAi" x-cloak class="border border-b-0 border-slate-300 bg-white px-3 py-3 text-sm space-y-2">
@@ -52,8 +56,12 @@
         </div>
     @endif
 
+    @if ($lengkap)
+        <textarea x-ref="area" aria-label="Isi surat" class="block w-full border-slate-300 text-sm" style="height: 460px"></textarea>
+    @else
     <div x-ref="area" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi surat"
          @input="sinkron()" @keyup="simpanRentang()" @mouseup="simpanRentang()" @blur="simpanRentang()" @paste.prevent="tempel($event)"
          class="editor-area tema-terang overflow-y-auto rounded-b-md border border-slate-300 bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-700"
          style="min-height: {{ $tinggi }}; max-height: 28rem"></div>
+    @endif
 </div>

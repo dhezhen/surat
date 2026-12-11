@@ -91,7 +91,7 @@
                         </template>
                         <template x-if="f.type === 'richtext'">
                             <div class="mt-1">
-                                <x-editor-visual x-model="dinamis[f.name]" tinggi="16rem" :ai="$aiTersedia"
+                                <x-editor-visual x-model="dinamis[f.name]" :lengkap="true" :ai="$aiTersedia"
                                                  x-bind:data-konteks="JSON.stringify({ perihal: perihal, tujuan: tujuan, jenis: jenis ? jenis.nama : '' })" />
                                 <input type="hidden" :name="'dinamis[' + f.name + ']'" data-sandi :value="dinamis[f.name]">
                             </div>

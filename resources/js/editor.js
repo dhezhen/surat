@@ -40,11 +40,16 @@ document.addEventListener('alpine:init', () => {
     }));
 
     /**
-     * Editor visual ringan berbasis contenteditable. Dipilih ketimbang pustaka WYSIWYG agar markup yang
-     * sudah ada (tabel, gaya, kelas menjorok) tidak dibuang saat template dibuka kembali.
+     * Editor isi surat. Mode `lengkap` memakai TinyMCE; tanpa itu dipakai editor ringan berbasis contenteditable,
+     * agar markup template (tabel, gaya, kelas menjorok) tidak diubah saat dibuka kembali.
      * Dipakai dengan x-model pada elemen akarnya (lewat x-modelable).
      */
-    window.Alpine.data('editorVisual', (opsi = {}) => ({
+    window.Alpine.data('editorVisual', (opsi = {}) => {
+    // Disimpan di luar data Alpine: instans TinyMCE rusak bila dibungkus proxy reaktif.
+    let mce = null;
+    let dibuang = false;
+
+    return {
         html: '',
         template: !!opsi.template,
         rentang: null,
@@ -57,10 +62,55 @@ document.addEventListener('alpine:init', () => {
         aiGalat: '',
 
         init() {
+            if (opsi.lengkap) {
+                this.pasangLengkap();
+                return;
+            }
             this.$refs.area.innerHTML = this.html || '';
             this.$watch('html', (v) => {
                 if (v !== this.$refs.area.innerHTML) this.$refs.area.innerHTML = v || '';
             });
+        },
+
+        async pasangLengkap() {
+            const area = this.$refs.area;
+            // Selama TinyMCE dimuat (atau bila gagal), textarea tetap bisa dipakai.
+            area.value = this.html || '';
+            const ketik = () => { this.html = area.value; };
+            area.addEventListener('input', ketik);
+
+            const { pasangTinyMce } = await import('./tinymce');
+            if (dibuang) return;
+            await pasangTinyMce(area, {
+                tinggi: opsi.tinggi,
+                saatSiap: (editor) => {
+                    if (dibuang) {
+                        editor.remove();
+                        return;
+                    }
+                    area.removeEventListener('input', ketik);
+                    mce = editor;
+                    // Nilai terakhir yang sama-sama diketahui, agar perubahan dari editor tidak memuat ulang isinya.
+                    let terakhir = this.html || '';
+                    editor.setContent(terakhir);
+                    editor.undoManager.clear();
+                    editor.on('input change undo redo ExecCommand', () => {
+                        terakhir = editor.getContent();
+                        this.html = terakhir;
+                    });
+                    this.$watch('html', (v) => {
+                        if (v === terakhir) return;
+                        terakhir = v || '';
+                        editor.setContent(terakhir);
+                    });
+                },
+            });
+        },
+
+        destroy() {
+            dibuang = true;
+            mce?.remove();
+            mce = null;
         },
 
         sinkron() {
@@ -94,6 +144,12 @@ document.addEventListener('alpine:init', () => {
         },
 
         sisipHtml(markup) {
+            if (mce) {
+                mce.focus();
+                mce.insertContent(markup);
+                this.html = mce.getContent();
+                return;
+            }
             this.perintah('insertHTML', markup);
         },
 
@@ -182,7 +238,8 @@ document.addEventListener('alpine:init', () => {
             if (paragraf.length > 1) this.sisipHtml(paragraf.map((p) => '<p>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join(''));
             else this.perintah('insertText', teks);
         },
-    }));
+    };
+    });
 
     /**
      * Pembuat template: daftar isian formulir (tanpa JSON) dan isi template.

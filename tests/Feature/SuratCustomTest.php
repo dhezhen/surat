@@ -47,6 +47,23 @@ class SuratCustomTest extends TestCase
         $this->assertStringContainsString('klik', $bersih, 'teks tautan dipertahankan, tag-nya dilepas');
     }
 
+    public function test_sanitizer_mempertahankan_format_dari_editor_lengkap(): void
+    {
+        $bersih = HtmlSanitizer::bersihkan(
+            '<p><span style="color: #e03e2d; background-color: rgb(241, 196, 15); font-size: 14pt; font-family: \'Times New Roman\', serif">warna</span> <s>coret</s></p>'
+            .'<table style="border-collapse: collapse; width: 100%" border="1"><colgroup><col style="width: 50%"></colgroup><tbody><tr><td>a</td></tr></tbody></table>'
+            .'<ol start="3" style="list-style-type: lower-alpha"><li>c</li></ol>'
+            .'<p style="color: expression(alert(1)); background-color: url(x); width: 10px">x</p>'
+        );
+
+        foreach (['color: #e03e2d', 'background-color: rgb(241, 196, 15)', 'font-size: 14pt', 'Times New Roman', '<s>coret</s>', 'border="1"', '<col style="width: 50%">', 'start="3"', 'list-style-type: lower-alpha'] as $harus) {
+            $this->assertStringContainsString($harus, $bersih);
+        }
+        $this->assertStringNotContainsString('expression', $bersih);
+        $this->assertStringNotContainsString('url(', $bersih);
+        $this->assertStringContainsString('width: 10px', $bersih);
+    }
+
     public function test_surat_bebas_menyimpan_isi_berformat_dan_membersihkannya(): void
     {
         $staff = User::where('role', 'staff_prodi')->first();
