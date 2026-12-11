@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'aktif' => \App\Http\Middleware\EnsureUserActive::class,
         ]);
+
+        $middleware->web(append: [\App\Http\Middleware\BukaSandiInput::class]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

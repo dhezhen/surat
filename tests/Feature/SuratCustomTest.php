@@ -64,6 +64,23 @@ class SuratCustomTest extends TestCase
         $this->assertStringContainsString('width: 10px', $bersih);
     }
 
+    public function test_isi_tersandi_dibuka_sebelum_disimpan(): void
+    {
+        $staff = User::where('role', 'staff_prodi')->first();
+        $jenis = JenisSurat::where('nama_surat', 'Surat Baru (Isi Saja)')->first();
+
+        $this->actingAs($staff)->post(route('surat-keluar.store'), [
+            'jenis_surat_id' => $jenis->id,
+            'tanggal_surat' => '2026-11-20',
+            'tujuan_surat' => 'Dekan',
+            'perihal' => 'Uji sandi',
+            'dinamis' => ['isi_surat' => 'b64:'.base64_encode('<p>Isi <strong>tersandi</strong></p><script>alert(1)</script>')],
+        ])->assertSessionHasNoErrors();
+
+        $surat = \App\Models\SuratKeluar::where('perihal', 'Uji sandi')->firstOrFail();
+        $this->assertSame('<p>Isi <strong>tersandi</strong></p>', $surat->data_dinamis['isi_surat']);
+    }
+
     public function test_surat_bebas_menyimpan_isi_berformat_dan_membersihkannya(): void
     {
         $staff = User::where('role', 'staff_prodi')->first();

@@ -54,7 +54,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-C98HumbY.js",
+    "file": "assets/app-GDYt75K6.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -68,7 +68,7 @@
     ]
   },
   "resources/js/ocr.js": {
-    "file": "assets/ocr-p9W8PIk9.js",
+    "file": "assets/ocr-BAPy9k0S.js",
     "name": "ocr",
     "src": "resources/js/ocr.js",
     "isDynamicEntry": true,

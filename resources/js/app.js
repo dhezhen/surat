@@ -1,5 +1,6 @@
 import './bootstrap';
 import './tema';
+import './sandi-form';
 
 import Alpine from 'alpinejs';
 import './editor';
